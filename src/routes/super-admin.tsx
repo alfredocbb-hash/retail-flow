@@ -239,6 +239,9 @@ function SuperAdminPage() {
                 <p className="text-xs text-muted-foreground truncate">{c.contact_email ?? "Sin contacto"}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">Creada: {formatDate(c.created_at)}</p>
               </div>
+              <Button size="icon" variant="ghost" onClick={() => openUsers(c)} aria-label="Gestionar usuarios">
+                <Users className="size-4" />
+              </Button>
               <Button size="icon" variant="ghost" onClick={() => openEdit(c)} aria-label="Editar empresa">
                 <Pencil className="size-4" />
               </Button>

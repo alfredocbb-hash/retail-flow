@@ -35,6 +35,52 @@ function SuperAdminPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", contact_email: "", plan_type: "basic" as "basic" | "pro" | "enterprise" });
   const [ownerEmail, setOwnerEmail] = useState("");
+  const [editing, setEditing] = useState<Company | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    contact_email: "",
+    logo_url: "",
+    plan_type: "basic" as Company["plan_type"],
+    subscription_status: "trial" as Company["subscription_status"],
+  });
+
+  const openEdit = (c: Company) => {
+    setEditing(c);
+    setEditForm({
+      name: c.name,
+      contact_email: c.contact_email ?? "",
+      logo_url: c.logo_url ?? "",
+      plan_type: c.plan_type,
+      subscription_status: c.subscription_status,
+    });
+  };
+
+  const saveEdit = async () => {
+    if (!editing || !editForm.name) return;
+    const statusChanged = editForm.subscription_status !== editing.subscription_status;
+    const { error } = await supabase
+      .from("companies")
+      .update({
+        name: editForm.name,
+        contact_email: editForm.contact_email || null,
+        logo_url: editForm.logo_url || null,
+        plan_type: editForm.plan_type,
+        subscription_status: editForm.subscription_status,
+      })
+      .eq("id", editing.id);
+    if (error) { toast.error(error.message); return; }
+    if (statusChanged) {
+      await supabase.from("subscription_logs").insert({
+        company_id: editing.id,
+        changed_by: user!.id,
+        old_status: editing.subscription_status,
+        new_status: editForm.subscription_status,
+      });
+    }
+    toast.success("Empresa actualizada");
+    setEditing(null);
+    load();
+  };
 
   useEffect(() => {
     if (loading) return;

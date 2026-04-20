@@ -15,18 +15,20 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { user, isSuperAdmin, isOwner, isCashier, loading } = useAuth();
+  const { user, isSuperAdmin, isOwner, isCashier, loading, roles } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (loading || !user) return;
+    // Wait for roles to be fetched before deciding where to send the user.
+    if (roles.length === 0) return;
     if (isSuperAdmin) navigate({ to: "/super-admin" });
     else if (isOwner) navigate({ to: "/app/dashboard" });
     else if (isCashier) navigate({ to: "/app/pos" });
     else navigate({ to: "/app/dashboard" });
-  }, [user, loading, isSuperAdmin, isOwner, isCashier, navigate]);
+  }, [user, loading, roles, isSuperAdmin, isOwner, isCashier, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

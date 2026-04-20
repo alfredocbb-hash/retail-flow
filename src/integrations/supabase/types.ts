@@ -16,34 +16,52 @@ export type Database = {
     Tables: {
       companies: {
         Row: {
+          condicion_iva: string | null
           contact_email: string | null
           created_at: string
+          cuit: string | null
+          direccion: string | null
           id: string
           logo_url: string | null
+          modo_fiscal: string
           name: string
           plan_type: Database["public"]["Enums"]["plan_type"]
+          punto_venta: number | null
+          razon_social: string | null
           subscription_status: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at: string | null
           updated_at: string
         }
         Insert: {
+          condicion_iva?: string | null
           contact_email?: string | null
           created_at?: string
+          cuit?: string | null
+          direccion?: string | null
           id?: string
           logo_url?: string | null
+          modo_fiscal?: string
           name: string
           plan_type?: Database["public"]["Enums"]["plan_type"]
+          punto_venta?: number | null
+          razon_social?: string | null
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at?: string | null
           updated_at?: string
         }
         Update: {
+          condicion_iva?: string | null
           contact_email?: string | null
           created_at?: string
+          cuit?: string | null
+          direccion?: string | null
           id?: string
           logo_url?: string | null
+          modo_fiscal?: string
           name?: string
           plan_type?: Database["public"]["Enums"]["plan_type"]
+          punto_venta?: number | null
+          razon_social?: string | null
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at?: string | null
           updated_at?: string
@@ -53,7 +71,9 @@ export type Database = {
       customers: {
         Row: {
           company_id: string
+          condicion_iva: string | null
           created_at: string
+          cuit: string | null
           document: string | null
           email: string | null
           id: string
@@ -63,7 +83,9 @@ export type Database = {
         }
         Insert: {
           company_id: string
+          condicion_iva?: string | null
           created_at?: string
+          cuit?: string | null
           document?: string | null
           email?: string | null
           id?: string
@@ -73,7 +95,9 @@ export type Database = {
         }
         Update: {
           company_id?: string
+          condicion_iva?: string | null
           created_at?: string
+          cuit?: string | null
           document?: string | null
           email?: string | null
           id?: string
@@ -101,6 +125,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string | null
+          iva_rate: number
           min_stock: number
           name: string
           sale_price: number
@@ -117,6 +142,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          iva_rate?: number
           min_stock?: number
           name: string
           sale_price?: number
@@ -133,6 +159,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          iva_rate?: number
           min_stock?: number
           name?: string
           sale_price?: number
@@ -246,35 +273,56 @@ export type Database = {
       sales: {
         Row: {
           amount_received: number | null
+          cae: string | null
+          cae_vencimiento: string | null
           cashier_id: string | null
           company_id: string
           created_at: string
           customer_id: string | null
           discount: number
+          error_fiscal: string | null
+          estado_fiscal: string
           id: string
+          numero_comprobante: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
+          qr_fiscal: string | null
+          tipo_comprobante: string
           total: number
         }
         Insert: {
           amount_received?: number | null
+          cae?: string | null
+          cae_vencimiento?: string | null
           cashier_id?: string | null
           company_id: string
           created_at?: string
           customer_id?: string | null
           discount?: number
+          error_fiscal?: string | null
+          estado_fiscal?: string
           id?: string
+          numero_comprobante?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
+          qr_fiscal?: string | null
+          tipo_comprobante?: string
           total?: number
         }
         Update: {
           amount_received?: number | null
+          cae?: string | null
+          cae_vencimiento?: string | null
           cashier_id?: string | null
           company_id?: string
           created_at?: string
           customer_id?: string | null
           discount?: number
+          error_fiscal?: string | null
+          estado_fiscal?: string
           id?: string
+          numero_comprobante?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
+          qr_fiscal?: string | null
+          tipo_comprobante?: string
           total?: number
         }
         Relationships: [

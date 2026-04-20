@@ -228,16 +228,19 @@ function POSPage() {
         </div>
       </div>
 
-      <form onSubmit={handleScan}>
+      <form onSubmit={handleScan} className="flex gap-2">
         <Input
           ref={inputRef}
           value={scan}
           onChange={(e) => setScan(e.target.value)}
           placeholder="Escaneá código de barras o SKU y presioná Enter…"
-          className="text-lg h-12 font-mono"
+          className="text-lg h-12 font-mono flex-1"
           autoFocus
           onBlur={focusInput}
         />
+        <Button type="button" variant="outline" className="h-12 gap-2" onClick={() => setScannerOpen(true)}>
+          <Camera className="size-5" /> Cámara
+        </Button>
       </form>
 
       <div className="flex-1 flex gap-3 min-h-0">

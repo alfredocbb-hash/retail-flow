@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/GlassCard";
 import { formatCurrency } from "@/lib/format";
 import { toast } from "sonner";
-import { Trash2, Plus, Minus, Receipt, X } from "lucide-react";
+import { Trash2, Plus, Minus, Receipt, X, Camera } from "lucide-react";
+import { CameraScanner } from "@/components/CameraScanner";
+import { printTicket } from "@/lib/print-ticket";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
@@ -47,6 +49,7 @@ function POSPage() {
   const [payOpen, setPayOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "debit">("cash");
   const [received, setReceived] = useState("");
+  const [scannerOpen, setScannerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const focusInput = useCallback(() => {

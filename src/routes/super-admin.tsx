@@ -36,7 +36,6 @@ function SuperAdminPage() {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", contact_email: "", plan_type: "basic" as "basic" | "pro" | "enterprise" });
-  const [ownerEmail, setOwnerEmail] = useState("");
   const [editing, setEditing] = useState<Company | null>(null);
   const [editForm, setEditForm] = useState({
     name: "",
@@ -45,6 +44,65 @@ function SuperAdminPage() {
     plan_type: "basic" as Company["plan_type"],
     subscription_status: "trial" as Company["subscription_status"],
   });
+  const [usersFor, setUsersFor] = useState<Company | null>(null);
+  const [companyUsers, setCompanyUsers] = useState<Array<{ roleId: string; userId: string; role: string; fullName: string | null; email: string | null }>>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [assignEmail, setAssignEmail] = useState("");
+  const [assignRole, setAssignRole] = useState<"owner" | "cashier">("owner");
+  const [assigning, setAssigning] = useState(false);
+
+  const loadCompanyUsers = useCallback(async (companyId: string) => {
+    setLoadingUsers(true);
+    try {
+      const headers = await authHeaders();
+      const res = await listCompanyUsers({ data: { companyId }, headers });
+      setCompanyUsers(res.users);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error cargando usuarios");
+    } finally {
+      setLoadingUsers(false);
+    }
+  }, []);
+
+  const openUsers = (c: Company) => {
+    setUsersFor(c);
+    setCompanyUsers([]);
+    setAssignEmail("");
+    setAssignRole("owner");
+    loadCompanyUsers(c.id);
+  };
+
+  const handleAssign = async () => {
+    if (!usersFor || !assignEmail) return;
+    setAssigning(true);
+    try {
+      const headers = await authHeaders();
+      const res = await assignUserToCompany({
+        data: { email: assignEmail.trim(), companyId: usersFor.id, role: assignRole },
+        headers,
+      });
+      if (!res.ok) { toast.error(res.message); return; }
+      toast.success("Usuario asignado");
+      setAssignEmail("");
+      loadCompanyUsers(usersFor.id);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error al asignar");
+    } finally {
+      setAssigning(false);
+    }
+  };
+
+  const handleRemove = async (roleId: string) => {
+    if (!usersFor) return;
+    try {
+      const headers = await authHeaders();
+      await removeCompanyUser({ data: { roleId }, headers });
+      toast.success("Acceso removido");
+      loadCompanyUsers(usersFor.id);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error al remover");
+    }
+  };
 
   const openEdit = (c: Company) => {
     setEditing(c);

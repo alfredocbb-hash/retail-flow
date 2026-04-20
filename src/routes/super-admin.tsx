@@ -52,9 +52,33 @@ function SuperAdminPage() {
   const loadCompanyUsers = useCallback(async (companyId: string) => {
     setLoadingUsers(true);
     try {
-      const headers = await authHeaders();
-      const res = await listCompanyUsers({ data: { companyId }, headers });
-      setCompanyUsers(res.users);
+      const { data: roles, error } = await supabase
+        .from("user_roles")
+        .select("id, user_id, role, created_at")
+        .eq("company_id", companyId)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+
+      const userIds = Array.from(new Set((roles ?? []).map((r) => r.user_id)));
+      const profilesById = new Map<string, string | null>();
+      const emailsById = new Map<string, string | null>();
+
+      if (userIds.length > 0) {
+        const { data: profs } = await supabase
+          .from("profiles").select("id, full_name").in("id", userIds);
+        (profs ?? []).forEach((p) => profilesById.set(p.id, p.full_name));
+
+        const { data: emails } = await supabase.rpc("get_user_emails", { _user_ids: userIds });
+        (emails ?? []).forEach((e: { id: string; email: string | null }) => emailsById.set(e.id, e.email));
+      }
+
+      setCompanyUsers((roles ?? []).map((r) => ({
+        roleId: r.id,
+        userId: r.user_id,
+        role: r.role,
+        fullName: profilesById.get(r.user_id) ?? null,
+        email: emailsById.get(r.user_id) ?? null,
+      })));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error cargando usuarios");
     } finally {
@@ -74,12 +98,31 @@ function SuperAdminPage() {
     if (!usersFor || !assignEmail) return;
     setAssigning(true);
     try {
-      const headers = await authHeaders();
-      const res = await assignUserToCompany({
-        data: { email: assignEmail.trim(), companyId: usersFor.id, role: assignRole },
-        headers,
+      const { data: foundId, error: rpcErr } = await supabase.rpc("find_user_id_by_email", {
+        _email: assignEmail.trim(),
       });
-      if (!res.ok) { toast.error(res.message); return; }
+      if (rpcErr) throw rpcErr;
+      if (!foundId) {
+        toast.error("El usuario no está registrado. Pedile que cree su cuenta primero.");
+        return;
+      }
+      // Avoid duplicate
+      const { data: existing } = await supabase
+        .from("user_roles")
+        .select("id")
+        .eq("user_id", foundId)
+        .eq("company_id", usersFor.id)
+        .eq("role", assignRole)
+        .maybeSingle();
+      if (existing) {
+        toast.error("El usuario ya tiene ese rol en esta empresa.");
+        return;
+      }
+      const { error: insErr } = await supabase
+        .from("user_roles")
+        .insert({ user_id: foundId, company_id: usersFor.id, role: assignRole });
+      if (insErr) throw insErr;
+
       toast.success("Usuario asignado");
       setAssignEmail("");
       loadCompanyUsers(usersFor.id);
@@ -93,8 +136,8 @@ function SuperAdminPage() {
   const handleRemove = async (roleId: string) => {
     if (!usersFor) return;
     try {
-      const headers = await authHeaders();
-      await removeCompanyUser({ data: { roleId }, headers });
+      const { error } = await supabase.from("user_roles").delete().eq("id", roleId);
+      if (error) throw error;
       toast.success("Acceso removido");
       loadCompanyUsers(usersFor.id);
     } catch (e) {

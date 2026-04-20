@@ -9,7 +9,7 @@ import { GlassCard } from "@/components/GlassCard";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Shield, LogOut, Loader2 } from "lucide-react";
+import { Plus, Shield, LogOut, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
 
@@ -35,6 +35,52 @@ function SuperAdminPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", contact_email: "", plan_type: "basic" as "basic" | "pro" | "enterprise" });
   const [ownerEmail, setOwnerEmail] = useState("");
+  const [editing, setEditing] = useState<Company | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    contact_email: "",
+    logo_url: "",
+    plan_type: "basic" as Company["plan_type"],
+    subscription_status: "trial" as Company["subscription_status"],
+  });
+
+  const openEdit = (c: Company) => {
+    setEditing(c);
+    setEditForm({
+      name: c.name,
+      contact_email: c.contact_email ?? "",
+      logo_url: c.logo_url ?? "",
+      plan_type: c.plan_type,
+      subscription_status: c.subscription_status,
+    });
+  };
+
+  const saveEdit = async () => {
+    if (!editing || !editForm.name) return;
+    const statusChanged = editForm.subscription_status !== editing.subscription_status;
+    const { error } = await supabase
+      .from("companies")
+      .update({
+        name: editForm.name,
+        contact_email: editForm.contact_email || null,
+        logo_url: editForm.logo_url || null,
+        plan_type: editForm.plan_type,
+        subscription_status: editForm.subscription_status,
+      })
+      .eq("id", editing.id);
+    if (error) { toast.error(error.message); return; }
+    if (statusChanged) {
+      await supabase.from("subscription_logs").insert({
+        company_id: editing.id,
+        changed_by: user!.id,
+        old_status: editing.subscription_status,
+        new_status: editForm.subscription_status,
+      });
+    }
+    toast.success("Empresa actualizada");
+    setEditing(null);
+    load();
+  };
 
   useEffect(() => {
     if (loading) return;
@@ -151,6 +197,9 @@ function SuperAdminPage() {
                 <p className="text-xs text-muted-foreground truncate">{c.contact_email ?? "Sin contacto"}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">Creada: {formatDate(c.created_at)}</p>
               </div>
+              <Button size="icon" variant="ghost" onClick={() => openEdit(c)} aria-label="Editar empresa">
+                <Pencil className="size-4" />
+              </Button>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2 items-center text-sm">
               <Label className="text-xs">Plan</Label>
@@ -207,6 +256,43 @@ function SuperAdminPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
             <Button onClick={create} disabled={!form.name}>Crear empresa</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Editar empresa</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div><Label>Nombre *</Label><Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
+            <div><Label>Email de contacto</Label><Input type="email" value={editForm.contact_email} onChange={(e) => setEditForm({ ...editForm, contact_email: e.target.value })} /></div>
+            <div><Label>URL del logo</Label><Input value={editForm.logo_url} onChange={(e) => setEditForm({ ...editForm, logo_url: e.target.value })} placeholder="https://…" /></div>
+            <div>
+              <Label>Plan</Label>
+              <Select value={editForm.plan_type} onValueChange={(v) => setEditForm({ ...editForm, plan_type: v as Company["plan_type"] })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="basic">Basic</SelectItem>
+                  <SelectItem value="pro">Pro</SelectItem>
+                  <SelectItem value="enterprise">Enterprise</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Estado de suscripción</Label>
+              <Select value={editForm.subscription_status} onValueChange={(v) => setEditForm({ ...editForm, subscription_status: v as Company["subscription_status"] })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="trial">Trial</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
+            <Button onClick={saveEdit} disabled={!editForm.name}>Guardar cambios</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

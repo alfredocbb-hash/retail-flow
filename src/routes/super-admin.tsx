@@ -339,6 +339,69 @@ function SuperAdminPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!usersFor} onOpenChange={(v) => !v && setUsersFor(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Usuarios de {usersFor?.name}</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border/50 p-3 space-y-2">
+              <Label className="text-xs uppercase text-muted-foreground">Asignar usuario</Label>
+              <Input
+                type="email"
+                placeholder="email@ejemplo.com"
+                value={assignEmail}
+                onChange={(e) => setAssignEmail(e.target.value)}
+              />
+              <div className="flex gap-2">
+                <Select value={assignRole} onValueChange={(v) => setAssignRole(v as "owner" | "cashier")}>
+                  <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="owner">Owner</SelectItem>
+                    <SelectItem value="cashier">Cajero</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button onClick={handleAssign} disabled={!assignEmail || assigning}>
+                  {assigning ? <Loader2 className="size-4 animate-spin" /> : "Asignar"}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                El usuario debe haberse registrado previamente con ese email.
+              </p>
+            </div>
+
+            <div>
+              <Label className="text-xs uppercase text-muted-foreground">Usuarios actuales</Label>
+              <div className="mt-2 space-y-2 max-h-64 overflow-y-auto">
+                {loadingUsers ? (
+                  <div className="flex justify-center py-4"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
+                ) : companyUsers.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">Sin usuarios asignados</p>
+                ) : (
+                  companyUsers.map((u) => (
+                    <div key={u.roleId} className="flex items-center justify-between gap-2 rounded-md bg-muted/30 p-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium truncate">{u.fullName ?? u.email ?? u.userId}</p>
+                        <p className="text-xs text-muted-foreground truncate">{u.email ?? "—"}</p>
+                      </div>
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">{u.role}</span>
+                      <Button size="icon" variant="ghost" onClick={() => handleRemove(u.roleId)} aria-label="Quitar">
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUsersFor(null)}>Cerrar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

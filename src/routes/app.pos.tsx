@@ -74,25 +74,41 @@ function POSPage() {
     [],
   );
 
+  const lookupAndAdd = useCallback(
+    async (code: string) => {
+      const trimmed = code.trim();
+      if (!trimmed || !company) return;
+      const { data, error } = await supabase
+        .from("products")
+        .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url")
+        .eq("company_id", company.id)
+        .eq("active", true)
+        .or(`barcode.eq.${trimmed},sku.eq.${trimmed}`)
+        .maybeSingle();
+      if (error || !data) {
+        toast.error(`No se encontró: ${trimmed}`);
+        return;
+      }
+      addProduct(data as Product);
+      focusInput();
+    },
+    [company, addProduct, focusInput],
+  );
+
   const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = scan.trim();
-    if (!code || !company) return;
     setScan("");
-    const { data, error } = await supabase
-      .from("products")
-      .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url")
-      .eq("company_id", company.id)
-      .eq("active", true)
-      .or(`barcode.eq.${code},sku.eq.${code}`)
-      .maybeSingle();
-    if (error || !data) {
-      toast.error(`No se encontró: ${code}`);
-      return;
-    }
-    addProduct(data as Product);
-    focusInput();
+    await lookupAndAdd(code);
   };
+
+  const handleCameraDetected = useCallback(
+    (code: string) => {
+      setScannerOpen(false);
+      lookupAndAdd(code);
+    },
+    [lookupAndAdd],
+  );
 
   const updateQty = (id: string, delta: number) => {
     setCart((prev) =>

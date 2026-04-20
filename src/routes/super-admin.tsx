@@ -12,8 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Shield, LogOut, Loader2, Pencil, Users, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
-import { assignUserToCompany, listCompanyUsers, removeCompanyUser } from "@/server/company-users";
-import { authHeaders } from "@/lib/auth-headers";
 
 export const Route = createFileRoute("/super-admin")({
   component: SuperAdminPage,

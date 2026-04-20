@@ -394,6 +394,12 @@ function POSPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CameraScanner
+        open={scannerOpen}
+        onClose={() => { setScannerOpen(false); focusInput(); }}
+        onDetected={handleCameraDetected}
+      />
     </div>
   );
 }

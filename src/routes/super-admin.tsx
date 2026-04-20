@@ -191,27 +191,9 @@ function SuperAdminPage() {
       .select().single();
     if (error || !comp) { toast.error(error?.message ?? "Error"); return; }
 
-    if (ownerEmail) {
-      const { data: profileData } = await supabase
-        .from("profiles").select("id").eq("id", user!.id).maybeSingle();
-      void profileData;
-      // Look up user by email via profiles is not possible directly; we just notify.
-      // Owner assignment requires the user to be already registered. We try a best-effort:
-      const { data: matching } = await supabase
-        .from("profiles").select("id, full_name").ilike("full_name", `%${ownerEmail}%`).limit(1);
-      const ownerId = matching?.[0]?.id;
-      if (ownerId) {
-        await supabase.from("user_roles").insert({ user_id: ownerId, company_id: comp.id, role: "owner" });
-        toast.success(`Empresa creada y owner asignado`);
-      } else {
-        toast.success(`Empresa creada. Asigná el owner manualmente cuando se registre.`);
-      }
-    } else {
-      toast.success("Empresa creada");
-    }
+    toast.success("Empresa creada. Asigná los usuarios desde el botón 'Usuarios'.");
     setOpen(false);
     setForm({ name: "", contact_email: "", plan_type: "basic" });
-    setOwnerEmail("");
     load();
   };
 

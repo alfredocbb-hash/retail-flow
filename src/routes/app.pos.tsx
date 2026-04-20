@@ -1,0 +1,350 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { GlassCard } from "@/components/GlassCard";
+import { formatCurrency } from "@/lib/format";
+import { toast } from "sonner";
+import { Trash2, Plus, Minus, Receipt, X } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+
+export const Route = createFileRoute("/app/pos")({
+  component: POSPage,
+});
+
+interface Product {
+  id: string;
+  name: string;
+  barcode: string | null;
+  sku: string | null;
+  sale_price: number;
+  cost_price: number;
+  stock: number;
+  image_url: string | null;
+}
+
+interface CartItem {
+  product: Product;
+  qty: number;
+}
+
+function POSPage() {
+  const { company, user } = useAuth();
+  const [scan, setScan] = useState("");
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [drawer, setDrawer] = useState<Product | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "debit">("cash");
+  const [received, setReceived] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const focusInput = useCallback(() => {
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }, []);
+
+  useEffect(() => {
+    focusInput();
+  }, [focusInput]);
+
+  const total = cart.reduce((a, c) => a + c.product.sale_price * c.qty, 0);
+
+  const addProduct = useCallback(
+    (p: Product) => {
+      setCart((prev) => {
+        const ex = prev.find((c) => c.product.id === p.id);
+        if (ex) return prev.map((c) => (c.product.id === p.id ? { ...c, qty: c.qty + 1 } : c));
+        return [...prev, { product: p, qty: 1 }];
+      });
+      setDrawer(p);
+    },
+    [],
+  );
+
+  const handleScan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = scan.trim();
+    if (!code || !company) return;
+    setScan("");
+    const { data, error } = await supabase
+      .from("products")
+      .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url")
+      .eq("company_id", company.id)
+      .eq("active", true)
+      .or(`barcode.eq.${code},sku.eq.${code}`)
+      .maybeSingle();
+    if (error || !data) {
+      toast.error(`No se encontró: ${code}`);
+      return;
+    }
+    addProduct(data as Product);
+    focusInput();
+  };
+
+  const updateQty = (id: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((c) => (c.product.id === id ? { ...c, qty: Math.max(0, c.qty + delta) } : c))
+        .filter((c) => c.qty > 0),
+    );
+  };
+
+  const setQty = (id: string, qty: number) => {
+    setCart((prev) =>
+      prev.map((c) => (c.product.id === id ? { ...c, qty } : c)).filter((c) => c.qty > 0),
+    );
+  };
+
+  const removeItem = (id: string) => {
+    setCart((prev) => prev.filter((c) => c.product.id !== id));
+  };
+
+  const cancel = () => {
+    setCart([]);
+    setDrawer(null);
+    setPayOpen(false);
+    focusInput();
+  };
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (payOpen) setPayOpen(false);
+        else if (drawer) setDrawer(null);
+        else cancel();
+      } else if (e.key === "F8") {
+        e.preventDefault();
+        if (cart.length > 0) setPayOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart, drawer, payOpen]);
+
+  const confirmSale = async () => {
+    if (!company || !user) return;
+    if (cart.length === 0) return;
+    try {
+      const { data: sale, error } = await supabase
+        .from("sales")
+        .insert({
+          company_id: company.id,
+          cashier_id: user.id,
+          total,
+          payment_method: paymentMethod,
+          amount_received: paymentMethod === "cash" ? Number(received) || total : null,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+
+      const items = cart.map((c) => ({
+        sale_id: sale.id,
+        company_id: company.id,
+        product_id: c.product.id,
+        product_name: c.product.name,
+        qty: c.qty,
+        unit_cost: c.product.cost_price,
+        unit_price: c.product.sale_price,
+      }));
+      const { error: errItems } = await supabase.from("sale_items").insert(items);
+      if (errItems) throw errItems;
+
+      toast.success("Venta registrada");
+      cancel();
+    } catch (err: unknown) {
+      const m = err instanceof Error ? err.message : "Error al guardar venta";
+      toast.error(m);
+    }
+  };
+
+  const change = paymentMethod === "cash" ? Math.max(0, (Number(received) || 0) - total) : 0;
+
+  return (
+    <div className="h-screen flex flex-col p-3 gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-bold">Punto de Venta</h1>
+        <div className="text-xs text-muted-foreground">
+          <kbd className="px-1.5 py-0.5 rounded bg-muted">F8</kbd> Cobrar ·{" "}
+          <kbd className="px-1.5 py-0.5 rounded bg-muted">Esc</kbd> Cancelar
+        </div>
+      </div>
+
+      <form onSubmit={handleScan}>
+        <Input
+          ref={inputRef}
+          value={scan}
+          onChange={(e) => setScan(e.target.value)}
+          placeholder="Escaneá código de barras o SKU y presioná Enter…"
+          className="text-lg h-12 font-mono"
+          autoFocus
+          onBlur={focusInput}
+        />
+      </form>
+
+      <div className="flex-1 flex gap-3 min-h-0">
+        <GlassCard className="flex-1 flex flex-col p-0 overflow-hidden">
+          <div className="px-4 py-2 border-b border-border text-sm text-muted-foreground">
+            {cart.length} item{cart.length !== 1 && "s"}
+          </div>
+          <div className="flex-1 overflow-auto">
+            {cart.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+                Sin items. Escaneá un producto.
+              </div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-card/80 backdrop-blur">
+                  <tr className="text-left text-xs text-muted-foreground">
+                    <th className="px-4 py-2">Producto</th>
+                    <th className="px-2 py-2 text-center">Cant.</th>
+                    <th className="px-2 py-2 text-right">Precio</th>
+                    <th className="px-2 py-2 text-right">Subtotal</th>
+                    <th className="px-2 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cart.map((c) => (
+                    <tr key={c.product.id} className="border-b border-border">
+                      <td className="px-4 py-2">{c.product.name}</td>
+                      <td className="px-2 py-2">
+                        <div className="flex items-center justify-center gap-1">
+                          <Button size="icon" variant="ghost" className="size-7" onClick={() => updateQty(c.product.id, -1)}>
+                            <Minus className="size-3" />
+                          </Button>
+                          <Input
+                            value={c.qty}
+                            onChange={(e) => setQty(c.product.id, Number(e.target.value) || 0)}
+                            className="w-14 h-7 text-center font-mono"
+                          />
+                          <Button size="icon" variant="ghost" className="size-7" onClick={() => updateQty(c.product.id, 1)}>
+                            <Plus className="size-3" />
+                          </Button>
+                        </div>
+                      </td>
+                      <td className="px-2 py-2 text-right font-mono">{formatCurrency(c.product.sale_price)}</td>
+                      <td className="px-2 py-2 text-right font-mono font-semibold">{formatCurrency(c.product.sale_price * c.qty)}</td>
+                      <td className="px-2 py-2">
+                        <Button size="icon" variant="ghost" className="size-7 text-destructive" onClick={() => removeItem(c.product.id)}>
+                          <Trash2 className="size-3" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </GlassCard>
+
+        <div className="w-72 flex flex-col gap-3">
+          <GlassCard className="text-center">
+            <p className="text-xs text-muted-foreground uppercase">Total</p>
+            <p className="text-4xl font-bold font-mono text-gradient mt-1">{formatCurrency(total)}</p>
+          </GlassCard>
+          <Button
+            size="lg"
+            className="h-16 text-lg gap-2"
+            disabled={cart.length === 0}
+            onClick={() => setPayOpen(true)}
+          >
+            <Receipt className="size-5" /> Cobrar (F8)
+          </Button>
+          <Button variant="outline" onClick={cancel} disabled={cart.length === 0}>
+            <X className="size-4 mr-2" /> Cancelar venta (Esc)
+          </Button>
+        </div>
+      </div>
+
+      {/* Drawer producto recién agregado */}
+      <Sheet open={!!drawer} onOpenChange={(o) => !o && setDrawer(null)}>
+        <SheetContent side="right" className="w-80">
+          <SheetHeader>
+            <SheetTitle>Producto agregado</SheetTitle>
+          </SheetHeader>
+          {drawer && (
+            <div className="mt-4 space-y-3">
+              {drawer.image_url && (
+                <img src={drawer.image_url} alt={drawer.name} className="w-full rounded-lg aspect-square object-cover" />
+              )}
+              <div>
+                <p className="text-lg font-semibold">{drawer.name}</p>
+                <p className="text-xs text-muted-foreground font-mono">{drawer.barcode ?? drawer.sku}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="glass rounded-lg p-3">
+                  <p className="text-xs text-muted-foreground">Precio</p>
+                  <p className="font-mono font-semibold">{formatCurrency(drawer.sale_price)}</p>
+                </div>
+                <div className="glass rounded-lg p-3">
+                  <p className="text-xs text-muted-foreground">Stock</p>
+                  <p className="font-mono font-semibold">{drawer.stock}</p>
+                </div>
+              </div>
+              <Button className="w-full" onClick={() => { setDrawer(null); focusInput(); }}>
+                Continuar
+              </Button>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Diálogo de cobro */}
+      <Dialog open={payOpen} onOpenChange={setPayOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cobrar venta</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="text-center py-4 glass rounded-xl">
+              <p className="text-xs text-muted-foreground">Total a cobrar</p>
+              <p className="text-3xl font-bold font-mono text-gradient">{formatCurrency(total)}</p>
+            </div>
+            <div>
+              <Label>Método de pago</Label>
+              <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as "cash" | "debit")}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">Efectivo</SelectItem>
+                  <SelectItem value="debit">Débito</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {paymentMethod === "cash" && (
+              <div>
+                <Label>Recibido</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={received}
+                  onChange={(e) => setReceived(e.target.value)}
+                  className="mt-1 font-mono text-lg"
+                  autoFocus
+                />
+                <p className="mt-2 text-sm">
+                  Vuelto: <span className="font-mono font-semibold text-success">{formatCurrency(change)}</span>
+                </p>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPayOpen(false)}>Cancelar</Button>
+            <Button onClick={confirmSale}>Confirmar venta</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

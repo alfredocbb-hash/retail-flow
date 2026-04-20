@@ -181,7 +181,34 @@ function POSPage() {
       const { error: errItems } = await supabase.from("sale_items").insert(items);
       if (errItems) throw errItems;
 
-      toast.success("Venta registrada");
+      printTicket({
+        company: {
+          name: company.name,
+          cuit: (company as { cuit?: string | null }).cuit ?? null,
+          razon_social: (company as { razon_social?: string | null }).razon_social ?? null,
+          condicion_iva: (company as { condicion_iva?: string | null }).condicion_iva ?? null,
+          direccion: (company as { direccion?: string | null }).direccion ?? null,
+          punto_venta: (company as { punto_venta?: number | null }).punto_venta ?? null,
+        },
+        saleId: sale.id,
+        createdAt: sale.created_at,
+        cashier: user.email ?? null,
+        items: cart.map((c) => ({
+          product_name: c.product.name,
+          qty: c.qty,
+          unit_price: c.product.sale_price,
+        })),
+        total,
+        paymentMethod,
+        amountReceived: paymentMethod === "cash" ? Number(received) || total : null,
+        cae: sale.cae,
+        caeVencimiento: sale.cae_vencimiento,
+        qrFiscal: sale.qr_fiscal,
+        numeroComprobante: sale.numero_comprobante,
+        tipoComprobante: sale.tipo_comprobante,
+      });
+
+      toast.success("Venta registrada — Ticket enviado a impresión");
       cancel();
     } catch (err: unknown) {
       const m = err instanceof Error ? err.message : "Error al guardar venta";

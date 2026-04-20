@@ -370,7 +370,15 @@ export type Database = {
     }
     Functions: {
       company_is_active: { Args: { _company_id: string }; Returns: boolean }
+      find_user_id_by_email: { Args: { _email: string }; Returns: string }
       get_user_company: { Args: { _user_id: string }; Returns: string }
+      get_user_emails: {
+        Args: { _user_ids: string[] }
+        Returns: {
+          email: string
+          id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

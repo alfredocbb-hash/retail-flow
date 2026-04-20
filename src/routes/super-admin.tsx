@@ -9,9 +9,11 @@ import { GlassCard } from "@/components/GlassCard";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Shield, LogOut, Loader2, Pencil } from "lucide-react";
+import { Plus, Shield, LogOut, Loader2, Pencil, Users, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
+import { assignUserToCompany, listCompanyUsers, removeCompanyUser } from "@/server/company-users";
+import { authHeaders } from "@/lib/auth-headers";
 
 export const Route = createFileRoute("/super-admin")({
   component: SuperAdminPage,
@@ -34,7 +36,6 @@ function SuperAdminPage() {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", contact_email: "", plan_type: "basic" as "basic" | "pro" | "enterprise" });
-  const [ownerEmail, setOwnerEmail] = useState("");
   const [editing, setEditing] = useState<Company | null>(null);
   const [editForm, setEditForm] = useState({
     name: "",
@@ -43,6 +44,65 @@ function SuperAdminPage() {
     plan_type: "basic" as Company["plan_type"],
     subscription_status: "trial" as Company["subscription_status"],
   });
+  const [usersFor, setUsersFor] = useState<Company | null>(null);
+  const [companyUsers, setCompanyUsers] = useState<Array<{ roleId: string; userId: string; role: string; fullName: string | null; email: string | null }>>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [assignEmail, setAssignEmail] = useState("");
+  const [assignRole, setAssignRole] = useState<"owner" | "cashier">("owner");
+  const [assigning, setAssigning] = useState(false);
+
+  const loadCompanyUsers = useCallback(async (companyId: string) => {
+    setLoadingUsers(true);
+    try {
+      const headers = await authHeaders();
+      const res = await listCompanyUsers({ data: { companyId }, headers });
+      setCompanyUsers(res.users);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error cargando usuarios");
+    } finally {
+      setLoadingUsers(false);
+    }
+  }, []);
+
+  const openUsers = (c: Company) => {
+    setUsersFor(c);
+    setCompanyUsers([]);
+    setAssignEmail("");
+    setAssignRole("owner");
+    loadCompanyUsers(c.id);
+  };
+
+  const handleAssign = async () => {
+    if (!usersFor || !assignEmail) return;
+    setAssigning(true);
+    try {
+      const headers = await authHeaders();
+      const res = await assignUserToCompany({
+        data: { email: assignEmail.trim(), companyId: usersFor.id, role: assignRole },
+        headers,
+      });
+      if (!res.ok) { toast.error(res.message); return; }
+      toast.success("Usuario asignado");
+      setAssignEmail("");
+      loadCompanyUsers(usersFor.id);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error al asignar");
+    } finally {
+      setAssigning(false);
+    }
+  };
+
+  const handleRemove = async (roleId: string) => {
+    if (!usersFor) return;
+    try {
+      const headers = await authHeaders();
+      await removeCompanyUser({ data: { roleId }, headers });
+      toast.success("Acceso removido");
+      loadCompanyUsers(usersFor.id);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error al remover");
+    }
+  };
 
   const openEdit = (c: Company) => {
     setEditing(c);
@@ -131,27 +191,9 @@ function SuperAdminPage() {
       .select().single();
     if (error || !comp) { toast.error(error?.message ?? "Error"); return; }
 
-    if (ownerEmail) {
-      const { data: profileData } = await supabase
-        .from("profiles").select("id").eq("id", user!.id).maybeSingle();
-      void profileData;
-      // Look up user by email via profiles is not possible directly; we just notify.
-      // Owner assignment requires the user to be already registered. We try a best-effort:
-      const { data: matching } = await supabase
-        .from("profiles").select("id, full_name").ilike("full_name", `%${ownerEmail}%`).limit(1);
-      const ownerId = matching?.[0]?.id;
-      if (ownerId) {
-        await supabase.from("user_roles").insert({ user_id: ownerId, company_id: comp.id, role: "owner" });
-        toast.success(`Empresa creada y owner asignado`);
-      } else {
-        toast.success(`Empresa creada. Asigná el owner manualmente cuando se registre.`);
-      }
-    } else {
-      toast.success("Empresa creada");
-    }
+    toast.success("Empresa creada. Asigná los usuarios desde el botón 'Usuarios'.");
     setOpen(false);
     setForm({ name: "", contact_email: "", plan_type: "basic" });
-    setOwnerEmail("");
     load();
   };
 
@@ -197,6 +239,9 @@ function SuperAdminPage() {
                 <p className="text-xs text-muted-foreground truncate">{c.contact_email ?? "Sin contacto"}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">Creada: {formatDate(c.created_at)}</p>
               </div>
+              <Button size="icon" variant="ghost" onClick={() => openUsers(c)} aria-label="Gestionar usuarios">
+                <Users className="size-4" />
+              </Button>
               <Button size="icon" variant="ghost" onClick={() => openEdit(c)} aria-label="Editar empresa">
                 <Pencil className="size-4" />
               </Button>
@@ -247,11 +292,9 @@ function SuperAdminPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Owner (nombre del usuario ya registrado)</Label>
-              <Input value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Opcional" />
-              <p className="text-xs text-muted-foreground mt-1">El usuario debe registrarse primero. Buscamos por nombre.</p>
-            </div>
+            <p className="text-xs text-muted-foreground">
+              Después de crear la empresa, asigná los usuarios desde el botón <strong>Usuarios</strong> en la tarjeta.
+            </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
@@ -293,6 +336,69 @@ function SuperAdminPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
             <Button onClick={saveEdit} disabled={!editForm.name}>Guardar cambios</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!usersFor} onOpenChange={(v) => !v && setUsersFor(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Usuarios de {usersFor?.name}</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border/50 p-3 space-y-2">
+              <Label className="text-xs uppercase text-muted-foreground">Asignar usuario</Label>
+              <Input
+                type="email"
+                placeholder="email@ejemplo.com"
+                value={assignEmail}
+                onChange={(e) => setAssignEmail(e.target.value)}
+              />
+              <div className="flex gap-2">
+                <Select value={assignRole} onValueChange={(v) => setAssignRole(v as "owner" | "cashier")}>
+                  <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="owner">Owner</SelectItem>
+                    <SelectItem value="cashier">Cajero</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button onClick={handleAssign} disabled={!assignEmail || assigning}>
+                  {assigning ? <Loader2 className="size-4 animate-spin" /> : "Asignar"}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                El usuario debe haberse registrado previamente con ese email.
+              </p>
+            </div>
+
+            <div>
+              <Label className="text-xs uppercase text-muted-foreground">Usuarios actuales</Label>
+              <div className="mt-2 space-y-2 max-h-64 overflow-y-auto">
+                {loadingUsers ? (
+                  <div className="flex justify-center py-4"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
+                ) : companyUsers.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">Sin usuarios asignados</p>
+                ) : (
+                  companyUsers.map((u) => (
+                    <div key={u.roleId} className="flex items-center justify-between gap-2 rounded-md bg-muted/30 p-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium truncate">{u.fullName ?? u.email ?? u.userId}</p>
+                        <p className="text-xs text-muted-foreground truncate">{u.email ?? "—"}</p>
+                      </div>
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">{u.role}</span>
+                      <Button size="icon" variant="ghost" onClick={() => handleRemove(u.roleId)} aria-label="Quitar">
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUsersFor(null)}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

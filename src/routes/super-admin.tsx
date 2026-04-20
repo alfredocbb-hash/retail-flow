@@ -289,11 +289,9 @@ function SuperAdminPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Owner (nombre del usuario ya registrado)</Label>
-              <Input value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Opcional" />
-              <p className="text-xs text-muted-foreground mt-1">El usuario debe registrarse primero. Buscamos por nombre.</p>
-            </div>
+            <p className="text-xs text-muted-foreground">
+              Después de crear la empresa, asigná los usuarios desde el botón <strong>Usuarios</strong> en la tarjeta.
+            </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>

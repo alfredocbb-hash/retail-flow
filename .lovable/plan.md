@@ -1,14 +1,19 @@
 
-User says "no me deja editar la empresa" while on /super-admin. They're a super_admin. Looking at the super-admin page, the only "edit" actions on a company card are:
-- Plan select (changePlan → UPDATE companies)
-- Subscription switch (toggleStatus → UPDATE companies + INSERT subscription_logs)
+User created a test company. Now another user (alfredobernard2025@gmail.com, id 5d549fc1...) tries to log in but can't enter. Looking at network requests:
 
-There is no full "edit empresa" form (name, contact email, logo). The user likely expects to click on the company and edit its full details. The plan/switch should work via "super_admin manages companies" RLS (ALL command).
+- Login succeeds (200)
+- GET user_roles for that user → returns `[]` (empty)
 
-Two possibilities:
-1. They literally can't change plan/switch (RLS issue) — unlikely since policy uses `is_super_admin` ALL.
-2. They want to edit other fields (name, email, logo) and there's no UI for it.
+So the user has no role assigned. In `app.tsx`, when `roles.length === 0`, it shows "Esperando asignación". That's why they can't enter.
 
-Most likely #2 — the UI lacks an edit dialog. Plan: add an "Edit company" dialog reachable from each card, allowing super_admin to update name, contact_email, plan_type, subscription_status, and logo_url.
+The super admin created the company but didn't assign this user as owner. The "owner email" field in the create dialog only searches by name in `profiles` (fuzzy ilike), which is buggy and didn't work.
 
-Keep it simple and concise.
+Need to add a way for super admin to assign existing users as owner/cashier of a company. Best approach: in the super admin edit dialog (or a new "Manage users" section per company), let super admin pick a registered user by email and assign role + company.
+
+Since we can't query auth.users from client, we need either:
+1. An edge function / server function with admin client to look up by email
+2. Use profiles table — but profiles only has full_name, not email
+
+Best: create a server function using `supabaseAdmin` to look up user by email and insert role.
+
+Plan should be concise: add user assignment UI in super admin.

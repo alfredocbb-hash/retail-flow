@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/GlassCard";
 import { formatCurrency } from "@/lib/format";
 import { toast } from "sonner";
-import { Trash2, Plus, Minus, Receipt, X } from "lucide-react";
+import { Trash2, Plus, Minus, Receipt, X, Camera } from "lucide-react";
+import { CameraScanner } from "@/components/CameraScanner";
+import { printTicket } from "@/lib/print-ticket";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
@@ -47,6 +49,7 @@ function POSPage() {
   const [payOpen, setPayOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "debit">("cash");
   const [received, setReceived] = useState("");
+  const [scannerOpen, setScannerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const focusInput = useCallback(() => {
@@ -71,25 +74,41 @@ function POSPage() {
     [],
   );
 
+  const lookupAndAdd = useCallback(
+    async (code: string) => {
+      const trimmed = code.trim();
+      if (!trimmed || !company) return;
+      const { data, error } = await supabase
+        .from("products")
+        .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url")
+        .eq("company_id", company.id)
+        .eq("active", true)
+        .or(`barcode.eq.${trimmed},sku.eq.${trimmed}`)
+        .maybeSingle();
+      if (error || !data) {
+        toast.error(`No se encontró: ${trimmed}`);
+        return;
+      }
+      addProduct(data as Product);
+      focusInput();
+    },
+    [company, addProduct, focusInput],
+  );
+
   const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = scan.trim();
-    if (!code || !company) return;
     setScan("");
-    const { data, error } = await supabase
-      .from("products")
-      .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url")
-      .eq("company_id", company.id)
-      .eq("active", true)
-      .or(`barcode.eq.${code},sku.eq.${code}`)
-      .maybeSingle();
-    if (error || !data) {
-      toast.error(`No se encontró: ${code}`);
-      return;
-    }
-    addProduct(data as Product);
-    focusInput();
+    await lookupAndAdd(code);
   };
+
+  const handleCameraDetected = useCallback(
+    (code: string) => {
+      setScannerOpen(false);
+      lookupAndAdd(code);
+    },
+    [lookupAndAdd],
+  );
 
   const updateQty = (id: string, delta: number) => {
     setCart((prev) =>
@@ -162,7 +181,34 @@ function POSPage() {
       const { error: errItems } = await supabase.from("sale_items").insert(items);
       if (errItems) throw errItems;
 
-      toast.success("Venta registrada");
+      printTicket({
+        company: {
+          name: company.name,
+          cuit: (company as { cuit?: string | null }).cuit ?? null,
+          razon_social: (company as { razon_social?: string | null }).razon_social ?? null,
+          condicion_iva: (company as { condicion_iva?: string | null }).condicion_iva ?? null,
+          direccion: (company as { direccion?: string | null }).direccion ?? null,
+          punto_venta: (company as { punto_venta?: number | null }).punto_venta ?? null,
+        },
+        saleId: sale.id,
+        createdAt: sale.created_at,
+        cashier: user.email ?? null,
+        items: cart.map((c) => ({
+          product_name: c.product.name,
+          qty: c.qty,
+          unit_price: c.product.sale_price,
+        })),
+        total,
+        paymentMethod,
+        amountReceived: paymentMethod === "cash" ? Number(received) || total : null,
+        cae: sale.cae,
+        caeVencimiento: sale.cae_vencimiento,
+        qrFiscal: sale.qr_fiscal,
+        numeroComprobante: sale.numero_comprobante,
+        tipoComprobante: sale.tipo_comprobante,
+      });
+
+      toast.success("Venta registrada — Ticket enviado a impresión");
       cancel();
     } catch (err: unknown) {
       const m = err instanceof Error ? err.message : "Error al guardar venta";
@@ -182,16 +228,19 @@ function POSPage() {
         </div>
       </div>
 
-      <form onSubmit={handleScan}>
+      <form onSubmit={handleScan} className="flex gap-2">
         <Input
           ref={inputRef}
           value={scan}
           onChange={(e) => setScan(e.target.value)}
           placeholder="Escaneá código de barras o SKU y presioná Enter…"
-          className="text-lg h-12 font-mono"
+          className="text-lg h-12 font-mono flex-1"
           autoFocus
           onBlur={focusInput}
         />
+        <Button type="button" variant="outline" className="h-12 gap-2" onClick={() => setScannerOpen(true)}>
+          <Camera className="size-5" /> Cámara
+        </Button>
       </form>
 
       <div className="flex-1 flex gap-3 min-h-0">
@@ -345,6 +394,12 @@ function POSPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CameraScanner
+        open={scannerOpen}
+        onClose={() => { setScannerOpen(false); focusInput(); }}
+        onDetected={handleCameraDetected}
+      />
     </div>
   );
 }

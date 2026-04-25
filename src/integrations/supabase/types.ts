@@ -419,6 +419,18 @@ export type Database = {
     Functions: {
       company_is_active: { Args: { _company_id: string }; Returns: boolean }
       find_user_id_by_email: { Args: { _email: string }; Returns: string }
+      get_company_users: {
+        Args: { _company_id: string }
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          role: Database["public"]["Enums"]["app_role"]
+          role_id: string
+          user_id: string
+        }[]
+      }
+      get_global_metrics: { Args: never; Returns: Json }
       get_user_company: { Args: { _user_id: string }; Returns: string }
       get_user_emails: {
         Args: { _user_ids: string[] }

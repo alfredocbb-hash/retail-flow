@@ -26,6 +26,7 @@ import { Route as AppProductsRouteImport } from './routes/app.products'
 import { Route as AppPosRouteImport } from './routes/app.pos'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
+import { Route as AppAdminCompanyRouteImport } from './routes/app.admin.company'
 
 const SuspendedRoute = SuspendedRouteImport.update({
   id: '/suspended',
@@ -112,6 +113,11 @@ const AppCustomersRoute = AppCustomersRouteImport.update({
   path: '/customers',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminCompanyRoute = AppAdminCompanyRouteImport.update({
+  id: '/admin/company',
+  path: '/admin/company',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
+  '/app/admin/company': typeof AppAdminCompanyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
+  '/app/admin/company': typeof AppAdminCompanyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -170,6 +178,7 @@ export interface FileRoutesById {
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
+  '/app/admin/company': typeof AppAdminCompanyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/super-admin/dashboard'
     | '/super-admin/logs'
     | '/super-admin/users'
+    | '/app/admin/company'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -210,6 +220,7 @@ export interface FileRouteTypes {
     | '/super-admin/dashboard'
     | '/super-admin/logs'
     | '/super-admin/users'
+    | '/app/admin/company'
   id:
     | '__root__'
     | '/'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/super-admin/dashboard'
     | '/super-admin/logs'
     | '/super-admin/users'
+    | '/app/admin/company'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -362,6 +374,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/admin/company': {
+      id: '/app/admin/company'
+      path: '/admin/company'
+      fullPath: '/app/admin/company'
+      preLoaderRoute: typeof AppAdminCompanyRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -372,6 +391,7 @@ interface AppRouteChildren {
   AppProductsRoute: typeof AppProductsRoute
   AppSalesRoute: typeof AppSalesRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppAdminCompanyRoute: typeof AppAdminCompanyRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -381,6 +401,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsRoute: AppProductsRoute,
   AppSalesRoute: AppSalesRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppAdminCompanyRoute: AppAdminCompanyRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

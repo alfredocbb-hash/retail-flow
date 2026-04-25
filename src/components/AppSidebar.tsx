@@ -1,35 +1,70 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard,
-  ShoppingCart,
-  Package,
-  Receipt,
-  Users,
-  Settings,
-  LogOut,
-  Store,
-  Shield,
+  LayoutDashboard, ShoppingCart, Package, Receipt, Users, Settings,
+  LogOut, Store, Shield, Building2, UserCog, CreditCard, ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useState, useMemo } from "react";
 
-const navItems = [
-  { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["owner"] },
-  { to: "/app/pos", label: "Punto de Venta", icon: ShoppingCart, roles: ["owner", "cashier"] },
-  { to: "/app/products", label: "Productos", icon: Package, roles: ["owner"] },
-  { to: "/app/sales", label: "Ventas", icon: Receipt, roles: ["owner"] },
-  { to: "/app/customers", label: "Clientes", icon: Users, roles: ["owner", "cashier"] },
-  { to: "/app/settings", label: "Configuración", icon: Settings, roles: ["owner"] },
-] as const;
+type Role = "owner" | "cashier";
+interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; roles: readonly Role[] }
+interface NavGroup { id: string; label: string; items: NavItem[] }
+
+const groups: NavGroup[] = [
+  {
+    id: "operacion", label: "Operación", items: [
+      { to: "/app/pos", label: "Punto de Venta", icon: ShoppingCart, roles: ["owner", "cashier"] },
+      { to: "/app/sales", label: "Ventas", icon: Receipt, roles: ["owner"] },
+    ],
+  },
+  {
+    id: "catalogo", label: "Catálogo", items: [
+      { to: "/app/products", label: "Productos", icon: Package, roles: ["owner"] },
+      { to: "/app/customers", label: "Clientes", icon: Users, roles: ["owner", "cashier"] },
+    ],
+  },
+  {
+    id: "analisis", label: "Análisis", items: [
+      { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["owner"] },
+    ],
+  },
+  {
+    id: "admin", label: "Administración", items: [
+      { to: "/app/admin/company", label: "Mi empresa", icon: Building2, roles: ["owner"] },
+      { to: "/app/admin/team", label: "Equipo", icon: UserCog, roles: ["owner"] },
+      { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, roles: ["owner"] },
+      { to: "/app/settings", label: "Configuración", icon: Settings, roles: ["owner"] },
+    ],
+  },
+];
 
 export function AppSidebar() {
   const { company, isOwner, isCashier, isSuperAdmin, signOut, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const allowed = (roles: readonly string[]) =>
+  const allowed = (roles: readonly Role[]) =>
     (isOwner && roles.includes("owner")) || (isCashier && roles.includes("cashier"));
+
+  const visibleGroups = useMemo(() =>
+    groups.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.roles)) }))
+          .filter((g) => g.items.length > 0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  , [isOwner, isCashier]);
+
+  const initialOpen = useMemo(() => {
+    const o: Record<string, boolean> = {};
+    visibleGroups.forEach((g) => {
+      o[g.id] = g.items.some((i) => location.pathname === i.to) || g.id === "operacion";
+    });
+    return o;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [open, setOpen] = useState<Record<string, boolean>>(initialOpen);
+
+  const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
 
   const handleSignOut = async () => {
     await signOut();
@@ -45,14 +80,12 @@ export function AppSidebar() {
           </div>
           <div className="min-w-0">
             <p className="font-semibold truncate">{company?.name ?? "Mi empresa"}</p>
-            <p className="text-xs text-muted-foreground truncate">
-              {company?.plan_type?.toUpperCase() ?? "—"}
-            </p>
+            <p className="text-xs text-muted-foreground truncate">{company?.plan_type?.toUpperCase() ?? "—"}</p>
           </div>
         </div>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-auto">
+      <nav className="flex-1 px-3 py-4 space-y-3 overflow-auto">
         {isSuperAdmin && (
           <Link
             to="/super-admin"
@@ -63,27 +96,43 @@ export function AppSidebar() {
                 : "hover:bg-sidebar-accent",
             )}
           >
-            <Shield className="size-4" />
-            Super Admin
+            <Shield className="size-4" /> Super Admin
           </Link>
         )}
-        {navItems.filter((i) => allowed(i.roles)).map((item) => {
-          const Icon = item.icon;
-          const active = location.pathname === item.to;
+
+        {visibleGroups.map((g) => {
+          const isOpen = open[g.id] ?? true;
           return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
-                active
-                  ? "bg-sidebar-accent text-primary font-medium"
-                  : "hover:bg-sidebar-accent",
+            <div key={g.id}>
+              <button
+                onClick={() => toggle(g.id)}
+                className="w-full flex items-center justify-between px-3 py-1 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <span>{g.label}</span>
+                <ChevronDown className={cn("size-3 transition-transform", isOpen ? "" : "-rotate-90")} />
+              </button>
+              {isOpen && (
+                <div className="mt-1 space-y-0.5">
+                  {g.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = location.pathname === item.to;
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        className={cn(
+                          "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
+                          active ? "bg-sidebar-accent text-primary font-medium" : "hover:bg-sidebar-accent",
+                        )}
+                      >
+                        <Icon className="size-4" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-            >
-              <Icon className="size-4" />
-              {item.label}
-            </Link>
+            </div>
           );
         })}
       </nav>
@@ -92,14 +141,8 @@ export function AppSidebar() {
         <div className="px-3 py-2 mb-2">
           <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-full justify-start gap-2"
-          onClick={handleSignOut}
-        >
-          <LogOut className="size-4" />
-          Cerrar sesión
+        <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={handleSignOut}>
+          <LogOut className="size-4" /> Cerrar sesión
         </Button>
       </div>
     </aside>

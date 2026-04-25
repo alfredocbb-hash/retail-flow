@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as BootstrapRouteImport } from './routes/bootstrap'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SuperAdminUsersRouteImport } from './routes/super-admin.users'
 import { Route as SuperAdminDashboardRouteImport } from './routes/super-admin.dashboard'
 import { Route as SuperAdminCompaniesRouteImport } from './routes/super-admin.companies'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
@@ -59,6 +60,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SuperAdminUsersRoute = SuperAdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => SuperAdminRoute,
 } as any)
 const SuperAdminDashboardRoute = SuperAdminDashboardRouteImport.update({
   id: '/dashboard',
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/app/settings': typeof AppSettingsRoute
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
+  '/super-admin/users': typeof SuperAdminUsersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/app/settings': typeof AppSettingsRoute
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
+  '/super-admin/users': typeof SuperAdminUsersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/app/settings': typeof AppSettingsRoute
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
+  '/super-admin/users': typeof SuperAdminUsersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/super-admin/companies'
     | '/super-admin/dashboard'
+    | '/super-admin/users'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/super-admin/companies'
     | '/super-admin/dashboard'
+    | '/super-admin/users'
   id:
     | '__root__'
     | '/'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/super-admin/companies'
     | '/super-admin/dashboard'
+    | '/super-admin/users'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -267,6 +279,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/super-admin/users': {
+      id: '/super-admin/users'
+      path: '/users'
+      fullPath: '/super-admin/users'
+      preLoaderRoute: typeof SuperAdminUsersRouteImport
+      parentRoute: typeof SuperAdminRoute
     }
     '/super-admin/dashboard': {
       id: '/super-admin/dashboard'
@@ -350,11 +369,13 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface SuperAdminRouteChildren {
   SuperAdminCompaniesRoute: typeof SuperAdminCompaniesRoute
   SuperAdminDashboardRoute: typeof SuperAdminDashboardRoute
+  SuperAdminUsersRoute: typeof SuperAdminUsersRoute
 }
 
 const SuperAdminRouteChildren: SuperAdminRouteChildren = {
   SuperAdminCompaniesRoute: SuperAdminCompaniesRoute,
   SuperAdminDashboardRoute: SuperAdminDashboardRoute,
+  SuperAdminUsersRoute: SuperAdminUsersRoute,
 }
 
 const SuperAdminRouteWithChildren = SuperAdminRoute._addFileChildren(

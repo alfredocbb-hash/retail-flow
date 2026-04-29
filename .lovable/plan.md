@@ -1,94 +1,72 @@
-Reorganizo la navegación de los dos roles administrativos: **Super Admin** (gestión global del SaaS) y **Owner** (administración de su empresa). Cada uno con su propio sidebar y rutas dedicadas.
+## Contexto y diagnóstico
 
-## 1. Super Admin — panel global con sidebar
+Audité el repo y los logs. Conclusiones:
 
-Hoy `/super-admin` es una sola página con todo encimado. Lo convierto en un layout con sidebar y 4 secciones:
+**1. Sobre los secretos (importante)**
+- En este proyecto Lovable Cloud ya gestiona `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` y `LOVABLE_API_KEY` automáticamente (confirmado en la lista de secrets del proyecto).
+- El `.env` del repo es **autogenerado** por la integración (la cabecera dice "Do not edit it directly"). No se versiona ni se edita a mano.
+- En runtime, el server lee `process.env.SUPABASE_SERVICE_ROLE_KEY` correctamente vía `src/integrations/supabase/client.server.ts`.
+- Conclusión: **no hay que copiar manualmente la service_role desde el dashboard de Supabase** para que ande Lovable. El paso "copiar service_role" solo aplicaría si alguien clona el repo y lo corre fuera de Lovable.
 
-```text
-/super-admin                  → redirige a /super-admin/dashboard
-/super-admin/dashboard        → Métricas globales (NUEVO)
-/super-admin/companies        → Empresas (lo actual, refactorizado)
-/super-admin/users            → Usuarios globales (NUEVO)
-/super-admin/logs             → Historial de cambios de suscripción (NUEVO)
-```
+**2. Sobre /register**
+- Funciona contra `supabase.auth.signUp` desde el cliente (publishable key). Los logs de auth muestran logins/recovery exitosos hoy mismo. **No requiere service_role**.
+- Si está fallando, el síntoma típico es "Email link is invalid or has expired" (que aparece en los logs por un click viejo, ya resuelto después con un login OK). Si sigue fallando, hace falta el toast/error exacto.
 
-**Sidebar Super Admin** (componente nuevo `SuperAdminSidebar.tsx`):
-- Dashboard · Empresas · Usuarios · Logs · Cerrar sesión
-- Header con badge "Super Admin" y email
+**3. Sobre "Aplicar clave temporal"**
+- **Esta funcionalidad no existe todavía** en el código. La página `/super-admin/users` (`src/routes/super-admin.users.tsx`) solo tiene buscar, filtrar y "quitar acceso" (trash icon). No hay botón ni server function para resetear contraseñas.
+- Por eso "fallaba": no estaba implementada.
 
-**Dashboard global** (`/super-admin/dashboard`):
-- Tarjetas: Total empresas, Activas, Trial, Suspendidas
-- Ventas del mes (suma de `sales.total` agrupado, todas las empresas)
-- Top 5 empresas por facturación del mes
-- Empresas creadas en los últimos 30 días
+## Qué voy a hacer
 
-**Usuarios globales** (`/super-admin/users`):
-- Tabla con todos los `user_roles` + perfil + email + nombre de empresa
-- Filtros por rol (super_admin / owner / cashier) y búsqueda por email
-- Acciones: cambiar rol, remover acceso
+### A) Documentación de entorno (cosmético, para clones externos)
 
-**Logs** (`/super-admin/logs`):
-- Tabla de `subscription_logs` con empresa, quién cambió, old → new, fecha
-- Filtro por empresa y rango de fechas
+1. **Crear `.env.example`** en la raíz con todas las variables (cliente + servidor) y comentarios claros:
+   - `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` (cliente)
+   - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (servidor)
+   - Nota explícita: "En proyectos Lovable Cloud estos valores se inyectan automáticamente; este archivo es referencia para clones fuera de Lovable."
 
-## 2. Owner — sidebar agrupado + sección Administración
+2. **Actualizar `.gitignore`**: agregar `.env`, `.env.*` y `!.env.example` (manteniendo el resto del archivo actual intacto).
 
-Hoy el sidebar de `/app` es una lista plana de 6 items. Lo reorganizo en grupos colapsables y agrego una nueva sección **Administración** con lo fiscal y de equipo:
+### B) Implementar "Aplicar clave temporal" (la funcionalidad real)
 
-```text
-OPERACIÓN
-  · Punto de Venta       /app/pos
-  · Ventas               /app/sales
+Flujo: el super admin elige un usuario, escribe (o autogenera) una clave temporal, y se la aplica vía service role. El usuario afectado puede entrar con esa clave y cambiarla después.
 
-CATÁLOGO
-  · Productos            /app/products
-  · Clientes             /app/customers
+1. **Server function** en `src/server/admin-users.functions.ts`:
+   - `setUserTemporaryPassword({ userId, password })`
+   - Valida con Zod (`userId` UUID, `password` mín. 8 chars)
+   - Verifica que el caller sea super admin: usa `requireSupabaseAuth` y luego chequea `is_super_admin(userId)` con el cliente del usuario
+   - Una vez verificado, usa `supabaseAdmin.auth.admin.updateUserById(userId, { password })` para aplicar la clave
+   - Devuelve `{ ok: true }` o error claro
 
-ANÁLISIS
-  · Dashboard            /app/dashboard
+2. **UI en `/super-admin/users`** (`src/routes/super-admin.users.tsx`):
+   - Agregar botón "Clave temporal" (icono `KeyRound`) en cada fila, al lado del trash
+   - Abre un `Dialog` con: email del usuario (read-only), input de nueva clave, botón "Generar" (genera 12 chars random), checkbox "Mostrar"
+   - Al confirmar llama la server function vía `useServerFn`
+   - Toast con la clave aplicada y opción "Copiar al portapapeles"
+   - Aviso: "Compartila por canal seguro. El usuario debería cambiarla en su próximo login."
 
-ADMINISTRACIÓN  (NUEVO grupo)
-  · Mi empresa           /app/admin/company        (datos fiscales: razón social, CUIT, IVA, dirección, punto de venta)
-  · Equipo               /app/admin/team           (usuarios de la empresa: ver owners y cajeros, sin alta — esa la hace el Super Admin)
-  · Suscripción          /app/admin/subscription   (plan actual, estado, trial_ends_at, historial de logs propios)
-  · Configuración        /app/settings             (lo que ya existe)
-```
+3. **Hardening**:
+   - El endpoint nunca acepta el `userId` del caller para auto-elevar (chequea super admin primero)
+   - No loguea la contraseña
+   - Rate limit implícito por la verificación de rol en cada call
 
-**Sidebar nuevo** con:
-- Grupos colapsables (usando estado local `useState` por grupo)
-- El grupo del item activo arranca abierto
-- El cajero solo ve OPERACIÓN (POS) y CATÁLOGO (Clientes), sin Administración ni Análisis
-- Mismo header de empresa y footer con email + cerrar sesión
+## Archivos afectados
 
-**Mobile nav**: agrego un botón "Más" que abre un sheet con las secciones secundarias (Productos, Ventas, Administración) para el owner. El cajero conserva el bottom-nav simple actual.
+- `.env.example` (nuevo)
+- `.gitignore` (editado: agregar entradas)
+- `src/server/admin-users.functions.ts` (nuevo)
+- `src/routes/super-admin.users.tsx` (editado: dialog + botón)
 
-## 3. Rutas y archivos nuevos
+## Lo que NO voy a hacer (y por qué)
 
-Frontend:
-- `src/routes/super-admin.tsx` → se convierte en layout (con `<Outlet/>` y `SuperAdminSidebar`)
-- `src/routes/super-admin.dashboard.tsx` (nuevo)
-- `src/routes/super-admin.companies.tsx` (mueve la lista actual de empresas)
-- `src/routes/super-admin.users.tsx` (nuevo)
-- `src/routes/super-admin.logs.tsx` (nuevo)
-- `src/components/SuperAdminSidebar.tsx` (nuevo)
-- `src/routes/app.admin.company.tsx` (nuevo — datos fiscales editables)
-- `src/routes/app.admin.team.tsx` (nuevo — listado de usuarios de la empresa, solo lectura)
-- `src/routes/app.admin.subscription.tsx` (nuevo — plan, estado, trial, logs propios)
-- `src/components/AppSidebar.tsx` (refactor a grupos)
-- `src/components/MobileNav.tsx` (agregar botón "Más" con sheet)
+- **No toco** `.env` ni pido que copies la service_role desde Supabase: ya está como secreto runtime en Lovable Cloud.
+- **No creo** edge functions: en TanStack Start usamos `createServerFn` (es el patrón correcto para este stack).
+- **No modifico** `src/integrations/supabase/client.server.ts` ni `client.ts`: son autogenerados.
 
-Backend (migración SQL):
-- Función `get_global_metrics()` (security definer, restringida a super_admin) que devuelve totales agregados sin exponer datos sensibles
-- Función `get_company_users(_company_id)` (security definer) — para el owner: lista users + emails de su propia empresa, sin necesidad de exponer `auth.users` directamente
+## Cómo lo probás cuando termine
 
-## 4. Detalles técnicos
-
-- Permisos en cada ruta nueva con `useEffect` + `navigate({to:"/"})` si el rol no corresponde (mismo patrón que `super-admin.tsx` actual)
-- Las rutas `/app/admin/*` requieren `isOwner`; rebote del cajero
-- Uso de `Collapsible` de shadcn para los grupos del sidebar
-- Sin cambios al esquema de tablas; solo dos funciones SQL nuevas
-- RLS existentes ya cubren los casos (subscription_logs tiene policy "owner views own logs", user_roles tiene "users view own roles" + "super_admin manages roles")
-
-## Entregable
-
-Dos menús completos y funcionales, con todas sus pantallas conectadas a la base. El Super Admin gana visión global del SaaS; el Owner gana un lugar claro para gestionar lo administrativo de su empresa sin mezclarlo con la operación diaria.
+1. Entrá como super admin a `/super-admin/users`
+2. Click en el ícono de llave en cualquier fila → se abre el diálogo
+3. Generá o escribí una clave → "Aplicar"
+4. Copiá la clave, pasásela al usuario, y que entre con ella en `/login`
+5. Para `/register`: probá crear una cuenta nueva; si falla, mandame el toast exacto.

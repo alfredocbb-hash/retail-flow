@@ -1,13 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Trash2, Search } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Loader2, Trash2, Search, KeyRound, Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
+import { setUserTemporaryPassword } from "@/server/admin-users.functions";
 
 export const Route = createFileRoute("/super-admin/users")({
   component: UsersPage,
@@ -29,6 +39,11 @@ function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [pwTarget, setPwTarget] = useState<Row | null>(null);
+  const [pwValue, setPwValue] = useState("");
+  const [pwShow, setPwShow] = useState(false);
+  const [pwSubmitting, setPwSubmitting] = useState(false);
+  const setTempPwFn = useServerFn(setUserTemporaryPassword);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -81,6 +96,52 @@ function UsersPage() {
     if (error) { toast.error(error.message); return; }
     toast.success("Acceso removido");
     load();
+  };
+
+  const generatePassword = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    const arr = new Uint32Array(12);
+    crypto.getRandomValues(arr);
+    setPwValue(Array.from(arr, (n) => chars[n % chars.length]).join(""));
+    setPwShow(true);
+  };
+
+  const openPwDialog = (row: Row) => {
+    setPwTarget(row);
+    setPwValue("");
+    setPwShow(false);
+  };
+
+  const closePwDialog = () => {
+    if (pwSubmitting) return;
+    setPwTarget(null);
+    setPwValue("");
+    setPwShow(false);
+  };
+
+  const applyTempPassword = async () => {
+    if (!pwTarget) return;
+    if (pwValue.length < 8) {
+      toast.error("La clave debe tener al menos 8 caracteres.");
+      return;
+    }
+    setPwSubmitting(true);
+    try {
+      await setTempPwFn({ data: { userId: pwTarget.userId, password: pwValue } });
+      try {
+        await navigator.clipboard.writeText(pwValue);
+        toast.success("Clave aplicada y copiada al portapapeles.");
+      } catch {
+        toast.success("Clave aplicada. Copiala manualmente del diálogo.");
+      }
+      setPwTarget(null);
+      setPwValue("");
+      setPwShow(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo aplicar la clave.");
+    } finally {
+      setPwSubmitting(false);
+    }
   };
 
   const filtered = rows.filter((r) => {
@@ -153,9 +214,20 @@ function UsersPage() {
                   </td>
                   <td className="p-3 text-xs text-muted-foreground hidden md:table-cell">{formatDate(r.createdAt)}</td>
                   <td className="p-3">
-                    <Button size="icon" variant="ghost" onClick={() => remove(r.roleId)} aria-label="Quitar">
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => openPwDialog(r)}
+                        aria-label="Aplicar clave temporal"
+                        title="Aplicar clave temporal"
+                      >
+                        <KeyRound className="size-4 text-primary" />
+                      </Button>
+                      <Button size="icon" variant="ghost" onClick={() => remove(r.roleId)} aria-label="Quitar acceso" title="Quitar acceso">
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -163,6 +235,80 @@ function UsersPage() {
           </table>
         )}
       </div>
+
+      <Dialog open={pwTarget !== null} onOpenChange={(open) => { if (!open) closePwDialog(); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Aplicar clave temporal</DialogTitle>
+            <DialogDescription>
+              Asigná una contraseña nueva al usuario. Compartila por un canal seguro y pedile que la cambie en su próximo login.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs">Usuario</Label>
+              <p className="text-sm">{pwTarget?.fullName ?? "—"}</p>
+              <p className="text-xs text-muted-foreground">{pwTarget?.email ?? pwTarget?.userId}</p>
+            </div>
+
+            <div>
+              <Label htmlFor="temp-pw" className="text-xs">Nueva clave (mín. 8 caracteres)</Label>
+              <div className="flex gap-2 mt-1">
+                <div className="relative flex-1">
+                  <Input
+                    id="temp-pw"
+                    type={pwShow ? "text" : "password"}
+                    value={pwValue}
+                    onChange={(e) => setPwValue(e.target.value)}
+                    placeholder="••••••••"
+                    autoComplete="new-password"
+                    disabled={pwSubmitting}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPwShow((v) => !v)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    aria-label={pwShow ? "Ocultar" : "Mostrar"}
+                    tabIndex={-1}
+                  >
+                    {pwShow ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+                <Button type="button" variant="outline" size="icon" onClick={generatePassword} disabled={pwSubmitting} aria-label="Generar clave" title="Generar clave aleatoria">
+                  <RefreshCw className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={async () => {
+                    if (!pwValue) return;
+                    try {
+                      await navigator.clipboard.writeText(pwValue);
+                      toast.success("Copiada al portapapeles");
+                    } catch {
+                      toast.error("No se pudo copiar");
+                    }
+                  }}
+                  disabled={!pwValue || pwSubmitting}
+                  aria-label="Copiar"
+                  title="Copiar"
+                >
+                  <Copy className="size-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={closePwDialog} disabled={pwSubmitting}>Cancelar</Button>
+            <Button onClick={applyTempPassword} disabled={pwSubmitting || pwValue.length < 8}>
+              {pwSubmitting ? <Loader2 className="size-4 animate-spin" /> : "Aplicar clave"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

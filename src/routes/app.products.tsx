@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,10 +49,12 @@ const empty = {
 
 function ProductsPage() {
   const { company } = useAuth();
+  const { activeBranch } = useBranch();
   const [items, setItems] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
+  const [branchStock, setBranchStock] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     if (!company) return;
@@ -61,7 +64,22 @@ function ProductsPage() {
       .eq("company_id", company.id)
       .order("name");
     setItems((data ?? []) as Product[]);
-  }, [company]);
+
+    if (activeBranch) {
+      const branchIds = activeBranch.source_branch_id
+        ? [activeBranch.id, activeBranch.source_branch_id]
+        : [activeBranch.id];
+      const { data: bs } = await supabase
+        .from("branch_stock")
+        .select("product_id, stock")
+        .in("branch_id", branchIds);
+      const map: Record<string, number> = {};
+      for (const r of bs ?? []) {
+        map[r.product_id] = (map[r.product_id] ?? 0) + Number(r.stock);
+      }
+      setBranchStock(map);
+    }
+  }, [company, activeBranch]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -102,11 +120,51 @@ function ProductsPage() {
       unit: form.unit || "unidad",
       volume_m3: Number(form.volume_m3) || 0,
     };
-    const { error } = form.id
-      ? await supabase.from("products").update(payload).eq("id", form.id)
-      : await supabase.from("products").insert(payload);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Producto guardado");
+    let productId = form.id;
+    if (form.id) {
+      const { error } = await supabase.from("products").update(payload).eq("id", form.id);
+      if (error) { toast.error(error.message); return; }
+    } else {
+      const { data, error } = await supabase.from("products").insert(payload).select("id").single();
+      if (error) { toast.error(error.message); return; }
+      productId = data!.id;
+    }
+
+    // Sync branch_stock for active branch
+    if (activeBranch && productId) {
+      const newStock = Number(form.stock) || 0;
+      const newMin = Number(form.min_stock) || 0;
+      const { data: existing } = await supabase
+        .from("branch_stock")
+        .select("id, stock")
+        .eq("branch_id", activeBranch.id)
+        .eq("product_id", productId)
+        .is("expires_at", null)
+        .maybeSingle();
+      const oldStock = existing ? Number(existing.stock) : 0;
+      const diff = newStock - oldStock;
+      if (existing) {
+        await supabase.from("branch_stock").update({ stock: newStock, min_stock: newMin }).eq("id", existing.id);
+      } else {
+        await supabase.from("branch_stock").insert({
+          branch_id: activeBranch.id, product_id: productId, stock: newStock, min_stock: newMin,
+        });
+      }
+      if (diff !== 0) {
+        await supabase.from("stock_movements").insert({
+          company_id: company.id,
+          branch_id: activeBranch.id,
+          product_id: productId,
+          type: "adjustment",
+          qty: diff,
+          note: form.id ? "Ajuste desde edición de producto" : "Carga inicial al crear producto",
+        });
+      }
+      toast.success(`Producto guardado · Stock cargado en ${activeBranch.name}`);
+    } else {
+      toast.success("Producto guardado");
+      if (!activeBranch) toast.warning("Sin sucursal activa: el stock no se asignó a ninguna sucursal");
+    }
     setOpen(false);
     load();
   };
@@ -140,9 +198,26 @@ function ProductsPage() {
       stock: Number(r.Stock ?? r.stock ?? 0),
       min_stock: Number(r["Stock min"] ?? r.min_stock ?? 0),
     })).filter((p) => p.name);
-    const { error } = await supabase.from("products").insert(payload);
-    if (error) toast.error(error.message);
-    else { toast.success(`${payload.length} productos importados`); load(); }
+    const { data: inserted, error } = await supabase.from("products").insert(payload).select("id, stock, min_stock");
+    if (error) { toast.error(error.message); e.target.value = ""; return; }
+
+    if (activeBranch && inserted) {
+      const bsRows = inserted
+        .filter((p) => Number(p.stock) > 0)
+        .map((p) => ({
+          branch_id: activeBranch.id,
+          product_id: p.id,
+          stock: Number(p.stock),
+          min_stock: Number(p.min_stock),
+        }));
+      if (bsRows.length > 0) {
+        await supabase.from("branch_stock").insert(bsRows);
+      }
+      toast.success(`${payload.length} productos importados · stock asignado a ${activeBranch.name}`);
+    } else {
+      toast.success(`${payload.length} productos importados`);
+    }
+    load();
     e.target.value = "";
   };
 
@@ -174,13 +249,14 @@ function ProductsPage() {
                 <th className="px-4 py-2">SKU / Código</th>
                 <th className="px-4 py-2 text-right">Costo</th>
                 <th className="px-4 py-2 text-right">Precio</th>
-                <th className="px-4 py-2 text-right">Stock</th>
+                <th className="px-4 py-2 text-right">Stock {activeBranch ? `(${activeBranch.name})` : ""}</th>
                 <th className="px-4 py-2"></th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((p) => {
-                const critical = Number(p.stock) <= Number(p.min_stock);
+                const realStock = activeBranch ? (branchStock[p.id] ?? 0) : Number(p.stock);
+                const critical = realStock <= Number(p.min_stock);
                 return (
                   <tr key={p.id} className="border-t border-border">
                     <td className="px-4 py-2">
@@ -192,7 +268,7 @@ function ProductsPage() {
                     <td className="px-4 py-2 text-right font-mono font-semibold">{formatCurrency(p.sale_price)}</td>
                     <td className={`px-4 py-2 text-right font-mono ${critical ? "text-warning" : ""}`}>
                       {critical && <AlertTriangle className="inline size-3 mr-1" />}
-                      {formatNumber(p.stock, 2)}
+                      {formatNumber(realStock, 2)}
                     </td>
                     <td className="px-4 py-2 text-right">
                       <Button size="icon" variant="ghost" onClick={() => openEdit(p)}><Edit className="size-4" /></Button>
@@ -220,6 +296,11 @@ function ProductsPage() {
             <div><Label>Precio venta</Label><Input type="number" step="0.01" value={form.sale_price} onChange={(e) => setForm({ ...form, sale_price: e.target.value })} /></div>
             <div><Label>Stock</Label><Input type="number" step="0.01" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></div>
             <div><Label>Stock mínimo</Label><Input type="number" step="0.01" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} /></div>
+            <div className="col-span-2 text-[11px] text-muted-foreground -mt-1">
+              {activeBranch
+                ? <>El stock se cargará en la sucursal activa: <span className="font-medium">{activeBranch.name}</span>. Para mover entre sucursales usá <span className="font-medium">Inventario → Transferencias</span>.</>
+                : <span className="text-warning">Sin sucursal activa: seleccioná una para que el stock quede disponible en el POS.</span>}
+            </div>
             <div><Label>Unidad de venta</Label>
               <Select value={form.unit} onValueChange={(v) => setForm({ ...form, unit: v })}>
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>

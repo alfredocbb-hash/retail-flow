@@ -1,49 +1,38 @@
-## Imprimir remito al enviar transferencia + registro de usuario
+## Recepción de transferencias entrantes + fechas por defecto
 
-Hoy al apretar "Enviar" en una transferencia solo se cambia el estado a "En tránsito", sin generar ningún documento imprimible y sin registrar quién la creó / envió / recibió. Vamos a:
+### Problema
+1. La página **Recepción de mercadería** (`/app/inventory/receive`) hoy solo permite cargar entradas manuales (compras). Las transferencias enviadas desde otra sucursal no aparecen ahí — el usuario tiene que ir a **Transferencias** para recibirlas, lo cual es contraintuitivo.
+2. Cuando se crea una transferencia o se recepciona, no se muestra ninguna fecha visible — el usuario quiere ver la fecha actual ya cargada.
 
-1. Imprimir un remito interno al enviar.
-2. Guardar y mostrar el usuario responsable de cada acción (creó, envió, recibió, canceló).
+### Cambios
 
-### Qué se va a hacer
+**1. `src/routes/app.inventory.receive.tsx` — sección "Transferencias entrantes pendientes"**
 
-**1. Migración de schema (`stock_transfers`)**
-- Agregar columnas: `sent_by uuid`, `received_by uuid`, `cancelled_by uuid`, `cancelled_at timestamptz`.
-- `created_by` ya existe — solo se asegura que se complete al crear.
+Arriba del flujo manual de recepción de compra, agregar una sección que muestra automáticamente todas las transferencias con `status = 'in_transit'` y `to_branch_id = activeBranch.id`:
 
-**2. Server functions (`src/server/transfers.functions.ts`)**
-- `sendTransfer`: setea `sent_by = userId` además de `sent_at`.
-- `receiveTransfer`: setea `received_by = userId` además de `received_at`.
-- `cancelTransfer`: setea `cancelled_by = userId` y `cancelled_at = now()`.
-- (Los `stock_movements` ya guardan `created_by` con el `userId`.)
+- Listado tipo cards: origen → destino, fecha de envío, items con cantidad y vencimiento.
+- Botón **"Recibir"** que llama `receiveTransfer` (server fn ya existente) → suma el stock al `branch_stock` destino, registra `stock_movements` (`transfer_in`) y marca `received_by = userId` + `received_at = now()`.
+- Botón **"Imprimir remito"** que reusa `printTransfer` para generar el remito interno A4.
+- Si no hay transferencias pendientes para esta sucursal, ocultar la sección.
+- Tras recibir, refrescar la lista y mostrar toast.
 
-**3. Crear borrador (`NewTransferDialog`)**
-- Al insertar `stock_transfers`, completar `created_by: auth.user.id`.
+**2. Fechas visibles con valor por defecto = hoy**
 
-**4. Helper de impresión `src/lib/print-transfer.ts`**
-- `buildTransferHtml({ company, transfer, fromBranch, toBranch, items, users })` arma un HTML A4 con:
-  - Encabezado: empresa (nombre, CUIT, dirección).
-  - Título: "REMITO INTERNO DE TRANSFERENCIA Nº {primeros 8 chars del id}".
-  - Origen / Destino (nombre + dirección).
-  - Fecha de emisión + fecha de envío + nota.
-  - Tabla de items: producto, cantidad, vencimiento.
-  - Bloque "Responsables": Creó / Envió (con nombre y fecha).
-  - Pie con dos firmas: "Entregó" y "Recibió".
-- `printTransfer(html)` abre `window.open` y dispara `print()` (mismo patrón que `print-ticket.ts`).
+- En el diálogo **Nueva transferencia** (`NewTransferDialog`) agregar un campo `Fecha de emisión` (solo lectura) que muestra la fecha actual con `toLocaleDateString("es-AR")`. Aclara al usuario qué fecha quedará registrada.
+- En la nueva sección de **Transferencias pendientes** mostrar la fecha de envío original y la fecha de recepción (hoy) que se va a registrar al apretar "Recibir".
 
-**5. UI (`src/routes/app.inventory.transfers.tsx`)**
-- Tras `sendFn` exitoso: recargar la transferencia + sucursales + perfiles de los responsables y abrir `printTransfer` automáticamente.
-- Botón **"Imprimir remito"** en cada tarjeta con estado `in_transit` o `received` para reimpresión.
-- En cada tarjeta mostrar línea pequeña: *"Creó: Juan · Envió: María · Recibió: —"* usando `profiles.full_name`.
+**3. Carga rápida de datos**
+
+Para no romper el flujo existente, las transferencias pendientes se cargan en un `useEffect` separado en la receive page, leyendo:
+- `stock_transfers` filtrado por `company_id`, `status = 'in_transit'`, `to_branch_id = activeBranch.id`.
+- `stock_transfer_items` para cada una.
+- `profiles` para mostrar quién envió.
 
 ### Lo que NO cambia
+- Server functions (`receiveTransfer`, `sendTransfer`) — ya hacen lo correcto.
+- Schema — no se agrega nada.
+- El flujo de creación manual de recepción de compra queda igual, solo se agrega arriba la sección de transferencias.
 
-- No se agregan tablas nuevas (se reusan `stock_transfers` + `stock_movements` que ya tiene `created_by`).
-- No es un comprobante fiscal AFIP, es remito interno entre sucursales propias.
-- RLS actual (company members manage transfers) sigue cubriendo los nuevos campos.
-
-### Archivos afectados
-
-- Migración nueva: agregar columnas a `stock_transfers`.
-- Nuevo: `src/lib/print-transfer.ts`.
-- Editado: `src/server/transfers.functions.ts`, `src/routes/app.inventory.transfers.tsx`.
+### Archivos
+- Editado: `src/routes/app.inventory.receive.tsx`
+- Editado: `src/routes/app.inventory.transfers.tsx` (campo "Fecha de emisión: hoy" en el diálogo)

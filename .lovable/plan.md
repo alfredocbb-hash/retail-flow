@@ -1,71 +1,48 @@
-# Descuentos avanzados por cliente, cantidad y m³
+## Problemas detectados
 
-Hoy el POS guarda `discount: 0` fijo y la tabla `customers` no tiene reglas de descuento. Esta propuesta agrega un motor de reglas configurable que se aplica automáticamente al armar el carrito.
+1. **Drawer interrumpe el escaneo continuo**: Cada vez que se agrega un producto se abre el panel "Producto agregado" que obliga a presionar "Continuar". Frustrante con varios productos.
+2. **Permite vender sin stock**: El POS agrega productos al carrito incluso si el stock es 0. La validación recién aparece al confirmar la venta (server), no al escanear.
+3. **Stock mostrado puede no coincidir**: Hoy se muestra la suma de stock de sucursal activa + sucursal vinculada (`source_branch_id`). En la captura aparece "Stock 0" pero igual deja agregar y el subtotal suma. Hay que asegurar que el número que se ve sea exactamente lo disponible y bloquear acciones cuando es 0.
 
-## 1. Cambios de base de datos
+## Cambios a realizar (`src/routes/app.pos.tsx`)
 
-**Productos** (`products`): nuevas columnas opcionales
-- `unit` text default `'unidad'` (`unidad` | `m3` | `kg` | `m2`)
-- `volume_m3` numeric — m³ por unidad (para calcular volumen total cuando se vende por unidad)
+### 1. Escaneo continuo sin drawer
 
-**Clientes** (`customers`): nueva columna
-- `discount_default` numeric default 0 — % de descuento general del cliente
+- Eliminar el `Sheet` "Producto agregado" del flujo normal de escaneo.
+- Reemplazarlo por un **toast no intrusivo** ("✓ Saphirus One Million agregado · Stock: 12") que aparece arriba a la derecha y desaparece solo en ~1.5s.
+- El input de escaneo mantiene foco automáticamente (ya lo hace), así el operador puede escanear el siguiente código de inmediato.
+- Mantener el panel de detalle disponible solo bajo demanda: clic en la fila del carrito abre el detalle (mismo `Sheet` reutilizado), pero no se abre solo.
 
-**Nueva tabla** `discount_rules` (por empresa):
-- `id`, `company_id`, `name`, `active` bool, `priority` int
-- `scope`: `customer` | `product` | `category` | `global`
-- `customer_id` nullable, `product_id` nullable, `category` nullable
-- `metric`: `qty` | `volume_m3` | `amount` (umbral en cantidad, m³ o $)
-- `min_value` numeric (ej: a partir de 10 unidades / 5 m³ / $50.000)
-- `discount_type`: `percent` | `fixed`
-- `discount_value` numeric
-- RLS: gestionada por owner, lectura por miembros de la empresa
+### 2. Bloqueo de venta sin stock
 
-## 2. Motor de descuentos (cliente)
+En `lookupAndAdd`, después de calcular `totalStock`:
 
-Helper `computeDiscounts(cart, customer, rules)` que aplica, en orden de prioridad:
-1. Reglas por **producto/categoría** según cantidad o m³ acumulado de ese ítem
-2. Reglas por **cliente** (umbral por monto, qty o m³ total del ticket)
-3. **Descuento general** del cliente (`discount_default`)
-4. Reglas **globales** activas
+- Si `totalStock <= 0` → **toast.error** (`"Sin stock: <producto>. No se puede agregar."`) y **no agregar al carrito**.
+- Si la cantidad acumulada en carrito superara el stock disponible al sumar 1 → toast.warning (`"Stock máximo alcanzado para <producto> (X disp.)"`) y no incrementar.
 
-Devuelve descuento por línea + descuento total y un detalle ("3 reglas aplicadas") visible en el ticket.
+En `updateQty(+1)` y `setQty(n)`:
 
-## 3. UI
+- Validar contra el stock disponible cacheado por línea; si excede, mostrar warning y limitar a `stock`.
 
-**`/app/customers`** (edición de cliente)
-- Campo "Descuento general (%)"
-- Sección "Reglas específicas de este cliente" (lista + alta rápida)
+Para esto, guardar `stock` ya calculado por producto dentro del `CartItem` (ya se hace) y refrescarlo al re-escanear el mismo SKU.
 
-**Nueva ruta `/app/discounts`** (solo owner)
-- ABM completo de reglas: filtros por scope, switch activo/inactivo, prioridad
-- Vista previa: simulador "si vendo X unidades / Y m³ a cliente Z, descuento = …"
+### 3. Coincidencia de stock mostrado
 
-**`/app/pos`**
-- Al elegir cliente y al modificar cantidades, recalcular descuentos automáticamente
-- Mostrar en el carrito: precio original tachado, descuento aplicado, regla activada
-- El campo `discount` total de la venta se persiste (ya existe en `sales`)
+- Mostrar siempre el **stock total real** = sucursal activa + (si existe) sucursal vinculada, que es el stock que el server efectivamente usa al vender (`process-sale.functions.ts` ya hace esa misma suma).
+- Agregar un badge pequeño en cada línea del carrito: `"Stock: N"` en color de advertencia si `qty == stock`, en rojo si `qty > stock` (no debería pasar tras el bloqueo).
+- Si el producto está en cero, ni siquiera aparece en el carrito — el toast lo informa.
 
-**Productos** (`/app/products`)
-- Selector de unidad y campo `volume_m3` cuando aplica
+### 4. Pequeñas mejoras UX
 
-## 4. Integración fiscal
+- Sonido sutil opcional: ya existe el patrón de `toast.success`, no agregar audio (no pediste).
+- El botón "Cobrar (F8)" se deshabilita si alguna línea tiene `qty > stock` (defensa adicional).
+- Mantener atajos `F8` y `Esc`.
 
-El descuento por línea se aplica **antes** del cálculo de IVA en `invoicing.functions.ts`, para que `subtotal_neto`, `iva_21/105/27` y `total` reflejen el neto con descuento (cumple normativa ARCA).
+## Archivos a modificar
 
-## 5. Permisos
+- `src/routes/app.pos.tsx` — único cambio. No requiere migración DB ni cambios en server (el server ya rechaza por stock insuficiente; solo mejora la UX cliente).
 
-Nuevo módulo `discounts` en `role_permissions` (default: owner y admin). Cajero ve los descuentos aplicados pero no edita reglas.
+## Fuera de alcance
 
-## Detalles técnicos
-
-- Migración SQL crea columnas + tabla + índices (`company_id`, `customer_id`, `active`).
-- `src/lib/discounts.ts` con tipos y `computeDiscounts` puro (testeable).
-- Server function `getActiveRules(companyId)` cacheada en el cliente vía TanStack Query.
-- POS recalcula en `useMemo` sobre `[cart, customer, rules]`.
-
-## Fuera de alcance (sugerido para después)
-
-- Cupones con código manual
-- Descuentos por horario / happy hour
-- Descuentos combinables vs. excluyentes con lógica de "mejor precio"
+- Reservas/holds de stock (no se bloquea por concurrencia entre cajeros).
+- Reabastecimiento automático.

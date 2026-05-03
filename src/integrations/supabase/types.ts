@@ -454,6 +454,54 @@ export type Database = {
           },
         ]
       }
+      stock_movements: {
+        Row: {
+          branch_id: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          note: string | null
+          product_id: string
+          qty: number
+          related_id: string | null
+          related_type: string | null
+          type: Database["public"]["Enums"]["stock_movement_type"]
+          unit_cost: number
+        }
+        Insert: {
+          branch_id: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          note?: string | null
+          product_id: string
+          qty: number
+          related_id?: string | null
+          related_type?: string | null
+          type: Database["public"]["Enums"]["stock_movement_type"]
+          unit_cost?: number
+        }
+        Update: {
+          branch_id?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          note?: string | null
+          product_id?: string
+          qty?: number
+          related_id?: string | null
+          related_type?: string | null
+          type?: Database["public"]["Enums"]["stock_movement_type"]
+          unit_cost?: number
+        }
+        Relationships: []
+      }
       subscription_logs: {
         Row: {
           changed_by: string | null
@@ -574,6 +622,15 @@ export type Database = {
       branch_type: "retail" | "warehouse"
       payment_method: "cash" | "debit"
       plan_type: "basic" | "pro" | "enterprise"
+      stock_movement_type:
+        | "initial"
+        | "purchase"
+        | "sale"
+        | "transfer_in"
+        | "transfer_out"
+        | "adjustment"
+        | "loss"
+        | "count_adjustment"
       subscription_status: "active" | "inactive" | "trial"
     }
     CompositeTypes: {
@@ -706,6 +763,16 @@ export const Constants = {
       branch_type: ["retail", "warehouse"],
       payment_method: ["cash", "debit"],
       plan_type: ["basic", "pro", "enterprise"],
+      stock_movement_type: [
+        "initial",
+        "purchase",
+        "sale",
+        "transfer_in",
+        "transfer_out",
+        "adjustment",
+        "loss",
+        "count_adjustment",
+      ],
       subscription_status: ["active", "inactive", "trial"],
     },
   },

@@ -1,103 +1,113 @@
-# Plan: Criterios de aceptación (multi-sucursal Super + Mayorista)
+# Plan: Módulo de Inventario por sucursal
 
-Implementación por fases. Cada fase es entregable y testeable de forma independiente. Antes de empezar conviene rotar la `service_role` key (workaround del commit `2b5d52c`).
+Implementación incremental sobre la base ya existente (`branches` + `branch_stock`). Cada sub-fase es entregable por separado.
 
-## Modelo conceptual
+## Modelo
 
-- Cada **empresa** (`companies`) tiene N **sucursales** (`branches`) creadas por su admin.
-- Una sucursal puede ser de **tipo** `retail` (supermercado / boca de venta) o `warehouse` (depósito mayorista).
-- Cada sucursal maneja su propio stock (tabla `branch_stock` por producto+sucursal).
-- Una sucursal `retail` puede opcionalmente tener una **sucursal "fuente" vinculada** (`source_branch_id`, típicamente el depósito).
-  - **Si está vinculada y no hay stock en góndola → se descuenta automáticamente del depósito vinculado (stock cruzado).**
-  - Si NO está vinculada → no hay descuento automático; las transferencias entre sucursales se hacen manualmente como movimiento normal.
+Toda alteración de `branch_stock` queda registrada en `stock_movements` (kardex). La actualización de stock + el registro del movimiento se hacen en un único server function (`apply-stock-movement`) para garantizar consistencia.
 
-## Fase 1 — Sucursales y stock por sucursal
+```text
+branch_stock        ──┐
+                      ├── escritos SOLO desde apply-stock-movement
+stock_movements     ──┘   (también desde process-sale para type=sale)
+```
+
+## Sub-fase A — Movimientos y recepción de mercadería
 
 **Tablas nuevas**
-- `branches` (id, company_id, name, type `retail|warehouse`, source_branch_id nullable → FK a otra branch, address, active).
-- `branch_stock` (id, branch_id, product_id, stock numeric, min_stock numeric, expires_at date nullable). Unique (branch_id, product_id, expires_at) para soportar lotes con vencimiento.
-- Migrar `products.stock` / `min_stock` a `branch_stock` (script de backfill: stock actual queda en la primera branch creada).
-- `branch_id` agregado a `sales`, `sale_items` y movimientos.
+- `stock_movements` (id, company_id, branch_id, product_id, type, qty signed, unit_cost, expires_at nullable, related_id nullable, related_type nullable, note, created_by, created_at).
+  - `type` enum: `initial | purchase | sale | transfer_in | transfer_out | adjustment | loss | count_adjustment`.
+- RLS: visibles/editables por miembros de la `company_id` (vía join a `branches`).
 
-**RLS**: misma `company_id` que el usuario, vía join a `branches`.
+**Server function** `src/server/inventory.functions.ts`
+- `applyStockMovement({ branch_id, product_id, type, qty, unit_cost?, expires_at?, note? })`
+  - Valida que la sucursal pertenezca a la empresa del usuario.
+  - Upsert en `branch_stock` (clave `branch_id+product_id+expires_at`) sumando `qty` (puede ser negativo).
+  - Inserta fila en `stock_movements`.
+  - Bloquea ir a stock negativo en tipos de salida.
+- Adaptar `process-sale.functions.ts` para emitir `stock_movements` tipo `sale` por cada lote tomado (con `related_id = sale.id`).
 
-**UI**
-- Nueva ruta `/app/admin/branches` para que el admin de la empresa cree sucursales, defina tipo y opcionalmente la sucursal fuente.
-- Selector de sucursal activa en el header (persistido en `localStorage` + contexto). POS, Productos, Ventas filtran por la sucursal activa.
+**UI** `/app/inventory/receive`
+- Formulario: selector de sucursal (default activa), búsqueda/escaneo de productos, qty, costo unitario, vencimiento opcional, nota.
+- Carrito de líneas y botón "Confirmar recepción" → llama `applyStockMovement` por cada línea con `type=purchase`.
 
-## Fase 2 — Stock cruzado y alertas
-
-**Lógica de venta (server function `process-sale`)**
-1. Para cada item, intentar descontar de `branch_stock` de la sucursal activa.
-2. Si stock insuficiente **y** la sucursal tiene `source_branch_id` definido → descontar el faltante del depósito vinculado y registrar movimiento `auto_transfer` (origen depósito → destino retail).
-3. Si stock insuficiente **y** no hay `source_branch_id` → error bloqueante en POS ("Sin stock; transferí manualmente desde otra sucursal").
-4. Si tampoco alcanza con depósito + góndola → error bloqueante.
-
-**Alerta de stock**
-- Al agregar al carrito y al confirmar venta, si `stock_disponible (sucursal + fuente vinculada) ≤ min_stock` → toast/alert con detalle.
-- Vista "Próximos a vencer": query `branch_stock` con `expires_at <= now() + 30 días` agrupado por sucursal. Sección en dashboard y modal en POS al detectar el caso.
-
-## Fase 3 — Venta y Facturación (Ticket / A / C)
-
-- Ya existe `sales.tipo_comprobante`. Extender:
-  - `ticket` (consumidor final, no declarado) — actual.
-  - `factura_a` (requiere CUIT + condición IVA "Responsable Inscripto" del cliente).
-  - `factura_c` (Monotributo / Exento — sin discriminar IVA).
-- `customers` ya tiene `cuit` y `condicion_iva`.
-- POS: selector de tipo de comprobante con validación según cliente.
-- Server function `emit-invoice` que arma payload AFIP (WSFEv1). Mientras `companies.modo_fiscal = 'interno'` se guarda CAE simulado; la interfaz queda lista para enchufar AFIP real (homologación / producción) en una fase posterior.
-- Numeración por `companies.punto_venta` + tipo (tabla `invoice_sequences`).
-- Impresión: extender `print-ticket.ts` para factura A (IVA discriminado) y C.
-
-## Fase 4 — Caja, transferencias y tesorería
+## Sub-fase B — Transferencias entre sucursales
 
 **Tablas**
-- `cash_registers` (id, branch_id, name) — ej. "Caja Super", "Caja Mayorista".
-- `cash_movements` (id, register_id, type `income|expense|transfer_in|transfer_out|reinvestment`, amount, related_movement_id, concept, created_by, created_at).
+- `stock_transfers` (id, company_id, from_branch_id, to_branch_id, status `draft|in_transit|received|cancelled`, created_by, sent_at, received_at, note).
+- `stock_transfer_items` (id, transfer_id, product_id, qty, expires_at nullable).
 
-**Transferencias entre cajas**
-- UI en `/app/admin/treasury`: "Transferir de Caja A → Caja B" crea dos movimientos enlazados (`transfer_out` / `transfer_in`).
-- Cuando origen y destino son cajas internas de la misma empresa → marcado como **`reinversion`** en el dashboard (no como gasto).
+**Server functions**
+- `createTransfer` → guarda draft.
+- `sendTransfer(id)` → valida stock en origen, descuenta `branch_stock` en origen y crea `stock_movements` tipo `transfer_out`. Estado `in_transit`.
+- `receiveTransfer(id)` → suma `branch_stock` en destino y crea `transfer_in`. Estado `received`.
+- `cancelTransfer(id)` → solo si `draft` o `in_transit` (en este último caso revierte el `transfer_out`).
 
-**Dashboard**
-- Tarjetas por caja: ingresos del día, egresos, saldo.
-- KPI "Reinversión" suma transferencias internas; "Gastos" las excluye.
+**UI** `/app/inventory/transfers`
+- Lista filtrable por estado y sucursal.
+- Modal de creación: origen, destino, items.
+- Acciones contextuales: Enviar, Recibir, Cancelar.
 
-**Módulo Tesorería** (`/app/admin/treasury`)
-- **Sueldos**: `payroll` (empleado, periodo, neto, estado). Pago genera `cash_movement` tipo `expense` concepto "Sueldo".
-- **Servicios**: `utility_bills` (proveedor, vencimiento, monto, estado). Pago idem.
-- **Movimientos libres**: ingresos/egresos manuales.
+## Sub-fase C — Ajustes y mermas
 
-## Fase 5 — Portal mayorista y pedidos
+**UI** `/app/inventory/adjustments`
+- Form simple: producto + sucursal + lote (si tiene) + cantidad signed + motivo (rotura, vencido, robo, ajuste manual, otro).
+- Llama `applyStockMovement` con `type=adjustment` o `type=loss`.
 
-- Rol nuevo en `app_role`: `wholesale_customer`.
-- Cliente mayorista entra en `/portal` (layout nuevo), ve catálogo del depósito asignado con precio mayorista.
-- `wholesale_orders` (id, company_id, customer_id, branch_id origen, status `draft|submitted|reviewing|approved|shipped|delivered|cancelled`, total).
-- `wholesale_order_items` (order_id, product_id, qty, unit_price).
-- Cliente arma pedido → `submitted`.
-- Personal del mayorista en `/app/wholesale/orders` ve la lista en tiempo real (Supabase Realtime sobre `wholesale_orders`) y aprueba / despacha. Al despachar se descuenta `branch_stock` del depósito y se genera factura.
+## Sub-fase D — Toma de inventario / conteo físico
 
-## Fase 6 (Opcional) — Descuentos avanzados
+**Tablas**
+- `inventory_counts` (id, company_id, branch_id, status `open|closed`, note, created_by, created_at, closed_at, closed_by).
+- `inventory_count_items` (id, count_id, product_id, expires_at nullable, expected_qty, counted_qty nullable, diff generated).
 
-- `discount_rules` (company_id, customer_id nullable, customer_segment nullable, product_id nullable, min_qty nullable, min_volume_m3 nullable, percent o amount).
-- `products.volume_m3` para cálculo por metro cúbico.
-- Motor de evaluación en POS y portal mayorista.
+**Flujo**
+1. Crear sesión: elegís sucursal + (opcional) categoría → genera filas con `expected_qty` snapshot del `branch_stock` actual.
+2. Operario carga `counted_qty` por línea (UI optimizada para escaneo: scan → enfoca input qty).
+3. Cerrar sesión: por cada línea con diferencia, generar `applyStockMovement` tipo `count_adjustment` con la diff y `related_id = count_id`. Estado `closed`.
 
-## Resumen por fase
+**UI** `/app/inventory/count`
+- Lista de sesiones (abiertas / cerradas).
+- Detalle: tabla editable, contador "X de Y contados", resumen de diferencias y valorización antes de cerrar.
 
-| Fase | Tablas nuevas | Rutas nuevas | Server fn |
-|---|---|---|---|
-| 1 | branches, branch_stock | /app/admin/branches | — |
-| 2 | stock_movements | — | process-sale |
-| 3 | invoice_sequences | — | emit-invoice |
-| 4 | cash_registers, cash_movements, payroll, utility_bills | /app/admin/treasury | — |
-| 5 | wholesale_orders, wholesale_order_items | /portal/*, /app/wholesale/orders | — |
-| 6 | discount_rules | — | — |
+## Sub-fase E — Tablero y reportes
 
-## Recomendaciones
+**UI** `/app/inventory` (tablero principal de la sucursal activa)
+- Tarjetas: stock total valorizado (Σ `stock × último unit_cost`), nº SKUs activos, productos bajo mínimo, próximos a vencer (≤30 días).
+- Tabla de productos con stock por sucursal, filtro por categoría/búsqueda, badges de "bajo mínimo" y "vence pronto".
+- Botón "Kardex" por producto → modal/route con últimos N `stock_movements` (entrada-salida-saldo acumulado).
 
-- Empezar por **Fase 1 + 2**: desbloquean el resto y cubren puntos 1, 2 y parte del 4.
-- Fase 3 (AFIP real) detrás del flag `modo_fiscal`, con CAE simulado mientras tanto.
-- Confirmo antes de cada migración destructiva (especialmente backfill `products.stock` → `branch_stock`).
+**Reportes** (en `/app/inventory/reports`)
+- Kardex por producto/sucursal exportable a CSV.
+- Valorización de inventario por sucursal.
+- Mermas del período (sumatoria `loss + count_adjustment` negativos × costo).
 
-¿Arrancamos por Fase 1?
+## Navegación
+
+- Nuevo grupo "Inventario" en `AppSidebar` con sub-items: Tablero, Recepción, Transferencias, Ajustes, Conteo, Reportes.
+- Todas las pantallas usan la sucursal activa del `BranchContext` ya existente.
+
+## Detalles técnicos
+
+- **Migraciones**:
+  1. Crear enum `stock_movement_type` y tabla `stock_movements` + RLS + índices `(branch_id, product_id, created_at desc)`.
+  2. Crear `stock_transfers` + `stock_transfer_items` + RLS.
+  3. Crear `inventory_counts` + `inventory_count_items` + RLS + columna generada `diff = counted_qty - expected_qty`.
+  4. Backfill: por cada fila actual de `branch_stock` con stock>0, insertar un `stock_movements` tipo `initial` para tener kardex desde el día 0.
+
+- **Server functions** todas en `src/server/inventory.functions.ts` con `requireSupabaseAuth`. Lógica compartida (resolver branch+company, validar pertenencia) en `src/server/inventory.server.ts`.
+
+- **process-sale**: agregar inserts a `stock_movements` dentro del mismo flujo, con `related_id = sale.id` y `related_type = 'sale'`.
+
+- **RLS**: patrón ya usado en `branch_stock` (join a `branches` con `get_user_company(auth.uid())`).
+
+- **Tipado**: tras cada migración se regenera `src/integrations/supabase/types.ts` automáticamente.
+
+## Orden sugerido de entrega
+
+1. **A** (Movimientos + Recepción) → desbloquea cargar stock real y deja el kardex base.
+2. **C** (Ajustes) → es chiquito y muy útil.
+3. **B** (Transferencias) → para empresas con varias sucursales.
+4. **D** (Conteo físico).
+5. **E** (Tablero y reportes).
+
+¿Arrancamos por la **Sub-fase A**?

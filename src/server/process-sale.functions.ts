@@ -160,6 +160,17 @@ export const processSale = createServerFn({ method: "POST" })
           .from("branch_stock")
           .update({ stock: Number(lot.stock) - take })
           .eq("id", lot.id);
+        await supabase.from("stock_movements").insert({
+          company_id: companyId,
+          branch_id: alloc.from_branch,
+          product_id: alloc.product_id,
+          type: "sale",
+          qty: -take,
+          expires_at: lot.expires_at ?? null,
+          related_id: sale.id,
+          related_type: "sale",
+          created_by: userId,
+        });
         remaining -= take;
       }
     }

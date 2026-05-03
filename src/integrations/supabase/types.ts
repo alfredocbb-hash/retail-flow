@@ -448,10 +448,6 @@ export type Database = {
       }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       super_admin_exists: { Args: never; Returns: boolean }
-      super_admin_set_user_password: {
-        Args: { _new_password: string; _user_id: string }
-        Returns: undefined
-      }
       user_has_company_role: {
         Args: {
           _company_id: string

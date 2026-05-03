@@ -242,6 +242,11 @@ function CompaniesPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div>
+              <Label>Límite de usuarios</Label>
+              <Input type="number" min={1} value={form.user_limit}
+                onChange={(e) => setForm({ ...form, user_limit: parseInt(e.target.value) || 1 })} />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
@@ -278,6 +283,11 @@ function CompaniesPage() {
                   <SelectItem value="inactive">Inactive</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div>
+              <Label>Límite de usuarios</Label>
+              <Input type="number" min={1} value={editForm.user_limit}
+                onChange={(e) => setEditForm({ ...editForm, user_limit: parseInt(e.target.value) || 1 })} />
             </div>
           </div>
           <DialogFooter>

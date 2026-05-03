@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
 import { GlassCard } from "@/components/GlassCard";
 import { formatCurrency, formatNumber } from "@/lib/format";
@@ -19,6 +20,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { TrendingUp, ShoppingBag, AlertTriangle, DollarSign, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/app/dashboard")({
   component: Dashboard,
@@ -40,6 +42,9 @@ interface ItemRow {
 
 function Dashboard() {
   const { company } = useAuth();
+  const { activeBranch, branches } = useBranch();
+  const [allBranches, setAllBranches] = useState(false);
+  const branchFilter = !allBranches && activeBranch ? activeBranch.id : null;
   const [todaySales, setTodaySales] = useState(0);
   const [todayCount, setTodayCount] = useState(0);
   const [todayMargin, setTodayMargin] = useState(0);
@@ -58,11 +63,13 @@ function Dashboard() {
     since.setHours(0, 0, 0, 0);
 
     (async () => {
-      const { data: salesData } = await supabase
+      let salesQ = supabase
         .from("sales")
         .select("total, created_at, payment_method, iva_21, iva_105, iva_27")
         .eq("company_id", company.id)
         .gte("created_at", since.toISOString());
+      if (branchFilter) salesQ = salesQ.eq("branch_id", branchFilter);
+      const { data: salesData } = await salesQ;
 
       const sales = (salesData ?? []) as DashRow[];
       const todayList = sales.filter((s) => new Date(s.created_at) >= today);
@@ -98,14 +105,17 @@ function Dashboard() {
       // payment distribution
       const pay = new Map<string, number>();
       todayList.forEach((s) => pay.set(s.payment_method, (pay.get(s.payment_method) ?? 0) + Number(s.total)));
-      setPaymentDist(Array.from(pay, ([name, value]) => ({ name: name === "cash" ? "Efectivo" : "Débito", value })));
+      const payLabels: Record<string, string> = { cash: "Efectivo", debit: "Débito" };
+      setPaymentDist(Array.from(pay, ([name, value]) => ({ name: payLabels[name] ?? name, value })));
 
       // today margin + top products via sale_items
-      const { data: itemsData } = await supabase
+      let itemsQ = supabase
         .from("sale_items")
         .select("product_name, qty, profit, created_at")
         .eq("company_id", company.id)
         .gte("created_at", since.toISOString());
+      if (branchFilter) itemsQ = itemsQ.eq("branch_id", branchFilter);
+      const { data: itemsData } = await itemsQ;
       const items = (itemsData ?? []) as (ItemRow & { created_at: string })[];
       const margin = items
         .filter((i) => new Date(i.created_at) >= today)
@@ -119,18 +129,30 @@ function Dashboard() {
         .slice(0, 5);
       setTopProducts(top);
 
-      // critical stock
-      const { data: prodData } = await supabase
-        .from("products")
-        .select("id, name, stock, min_stock")
-        .eq("company_id", company.id)
-        .eq("active", true);
-      const crit = (prodData ?? [])
-        .filter((p: { stock: number; min_stock: number }) => Number(p.stock) <= Number(p.min_stock))
-        .slice(0, 10) as { id: string; name: string; stock: number; min_stock: number }[];
+      // critical stock — agregado desde branch_stock (filtrado por sucursal si corresponde)
+      let stockQ = supabase
+        .from("branch_stock")
+        .select("product_id, stock, min_stock, products!inner(id, name, company_id, active)")
+        .eq("products.company_id", company.id)
+        .eq("products.active", true);
+      if (branchFilter) stockQ = stockQ.eq("branch_id", branchFilter);
+      const { data: stockData } = await stockQ;
+      type SR = { product_id: string; stock: number; min_stock: number; products: { id: string; name: string } };
+      const stockRows = (stockData ?? []) as unknown as SR[];
+      const agg = new Map<string, { id: string; name: string; stock: number; min_stock: number }>();
+      for (const r of stockRows) {
+        const cur = agg.get(r.product_id) ?? { id: r.products.id, name: r.products.name, stock: 0, min_stock: 0 };
+        cur.stock += Number(r.stock);
+        cur.min_stock = Math.max(cur.min_stock, Number(r.min_stock));
+        agg.set(r.product_id, cur);
+      }
+      const crit = Array.from(agg.values())
+        .filter((p) => p.min_stock > 0 && p.stock <= p.min_stock)
+        .sort((a, b) => a.stock - b.stock)
+        .slice(0, 10);
       setCriticalStock(crit);
     })();
-  }, [company]);
+  }, [company, branchFilter]);
 
   const COLORS = ["oklch(0.82 0.15 210)", "oklch(0.78 0.2 155)", "oklch(0.75 0.18 80)"];
   const ticket = todayCount > 0 ? todaySales / todayCount : 0;
@@ -139,7 +161,15 @@ function Dashboard() {
     <div className="p-4 md:p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Resumen de tu operación</p>
+        <p className="text-sm text-muted-foreground">
+          Resumen de tu operación · {branchFilter ? `Sucursal: ${activeBranch?.name}` : "Todas las sucursales"}
+          {branches.length > 1 && (
+            <Button variant="link" size="sm" className="h-auto p-0 ml-2 text-xs"
+              onClick={() => setAllBranches((v) => !v)}>
+              {allBranches ? "Filtrar por sucursal activa" : "Ver todas las sucursales"}
+            </Button>
+          )}
+        </p>
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">

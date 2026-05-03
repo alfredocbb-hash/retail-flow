@@ -85,7 +85,7 @@ function CustomersPage() {
                 <td className="px-4 py-2 text-muted-foreground">{c.email}</td>
                 <td className="px-4 py-2 text-right font-mono">{Number(c.discount_default ?? 0)}%</td>
                 <td className="px-4 py-2 text-right">
-                  <Button size="icon" variant="ghost" onClick={() => { setForm({ ...c, document: c.document ?? "", phone: c.phone ?? "", email: c.email ?? "" }); setOpen(true); }}>
+                  <Button size="icon" variant="ghost" onClick={() => { setForm({ ...c, document: c.document ?? "", phone: c.phone ?? "", email: c.email ?? "", discount_default: String(c.discount_default ?? 0) }); setOpen(true); }}>
                     <Edit className="size-4" />
                   </Button>
                 </td>

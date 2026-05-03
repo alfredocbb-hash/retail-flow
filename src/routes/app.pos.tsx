@@ -5,6 +5,7 @@ import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { processSale } from "@/server/process-sale.functions";
+import { emitInvoice } from "@/server/invoicing.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/GlassCard";
@@ -48,11 +49,13 @@ function POSPage() {
   const { company, user } = useAuth();
   const { activeBranch } = useBranch();
   const processSaleFn = useServerFn(processSale);
+  const emitInvoiceFn = useServerFn(emitInvoice);
   const [scan, setScan] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [drawer, setDrawer] = useState<Product | null>(null);
   const [payOpen, setPayOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "debit">("cash");
+  const [tipoComprobante, setTipoComprobante] = useState<"ticket" | "factura_a" | "factura_b" | "factura_c">("ticket");
   const [received, setReceived] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -192,6 +195,22 @@ function POSPage() {
         },
       });
       const sale = result.sale;
+      let finalSale = sale;
+
+      // Emitir comprobante fiscal si se eligió uno distinto a ticket
+      if (tipoComprobante !== "ticket") {
+        try {
+          const fiscal = await emitInvoiceFn({
+            data: { sale_id: sale.id, tipo_comprobante: tipoComprobante },
+          });
+          finalSale = fiscal.sale;
+          toast.success(`Comprobante emitido: ${fiscal.sale.numero_comprobante}`);
+        } catch (fe: unknown) {
+          const m = fe instanceof Error ? fe.message : "Error al emitir comprobante";
+          toast.error(`Venta guardada, pero falló la facturación: ${m}`);
+        }
+      }
+
       if (result.crossStockUsed) {
         toast.info("Stock cruzado: parte del pedido se descontó del depósito vinculado");
       }
@@ -215,8 +234,8 @@ function POSPage() {
           direccion: (company as { direccion?: string | null }).direccion ?? null,
           punto_venta: (company as { punto_venta?: number | null }).punto_venta ?? null,
         },
-        saleId: sale.id,
-        createdAt: sale.created_at,
+        saleId: finalSale.id,
+        createdAt: finalSale.created_at,
         cashier: user.email ?? null,
         items: cart.map((c) => ({
           product_name: c.product.name,
@@ -226,11 +245,11 @@ function POSPage() {
         total,
         paymentMethod,
         amountReceived: paymentMethod === "cash" ? Number(received) || total : null,
-        cae: sale.cae,
-        caeVencimiento: sale.cae_vencimiento,
-        qrFiscal: sale.qr_fiscal,
-        numeroComprobante: sale.numero_comprobante,
-        tipoComprobante: sale.tipo_comprobante,
+        cae: finalSale.cae,
+        caeVencimiento: finalSale.cae_vencimiento,
+        qrFiscal: finalSale.qr_fiscal,
+        numeroComprobante: finalSale.numero_comprobante,
+        tipoComprobante: finalSale.tipo_comprobante,
       });
 
       toast.success("Venta registrada — Ticket enviado a impresión");
@@ -395,6 +414,21 @@ function POSPage() {
                   <SelectItem value="debit">Débito</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div>
+              <Label>Tipo de comprobante</Label>
+              <Select value={tipoComprobante} onValueChange={(v) => setTipoComprobante(v as typeof tipoComprobante)}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ticket">Ticket no fiscal</SelectItem>
+                  <SelectItem value="factura_c">Factura C (Monotributo)</SelectItem>
+                  <SelectItem value="factura_b">Factura B (Resp. Inscripto → CF)</SelectItem>
+                  <SelectItem value="factura_a">Factura A (Resp. Inscripto → RI)</SelectItem>
+                </SelectContent>
+              </Select>
+              {tipoComprobante === "factura_a" && (
+                <p className="text-xs text-muted-foreground mt-1">Requiere cliente con CUIT (RI).</p>
+              )}
             </div>
             {paymentMethod === "cash" && (
               <div>

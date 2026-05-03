@@ -207,6 +207,51 @@ export type Database = {
           },
         ]
       }
+      fiscal_logs: {
+        Row: {
+          cae: string | null
+          cae_vencimiento: string | null
+          company_id: string
+          created_at: string
+          error: string | null
+          id: string
+          numero_comprobante: string | null
+          provider: string
+          request: Json | null
+          response: Json | null
+          sale_id: string | null
+          status: string
+        }
+        Insert: {
+          cae?: string | null
+          cae_vencimiento?: string | null
+          company_id: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          numero_comprobante?: string | null
+          provider?: string
+          request?: Json | null
+          response?: Json | null
+          sale_id?: string | null
+          status: string
+        }
+        Update: {
+          cae?: string | null
+          cae_vencimiento?: string | null
+          company_id?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          numero_comprobante?: string | null
+          provider?: string
+          request?: Json | null
+          response?: Json | null
+          sale_id?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       inventory_count_items: {
         Row: {
           count_id: string
@@ -281,6 +326,39 @@ export type Database = {
           id?: string
           note?: string | null
           status?: Database["public"]["Enums"]["count_status"]
+        }
+        Relationships: []
+      }
+      invoice_sequences: {
+        Row: {
+          branch_id: string
+          company_id: string
+          created_at: string
+          id: string
+          last_number: number
+          punto_venta: number
+          tipo_comprobante: string
+          updated_at: string
+        }
+        Insert: {
+          branch_id: string
+          company_id: string
+          created_at?: string
+          id?: string
+          last_number?: number
+          punto_venta: number
+          tipo_comprobante: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          last_number?: number
+          punto_venta?: number
+          tipo_comprobante?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -462,10 +540,16 @@ export type Database = {
           discount: number
           error_fiscal: string | null
           estado_fiscal: string
+          exento: number
           id: string
+          iva_105: number
+          iva_21: number
+          iva_27: number
           numero_comprobante: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
+          punto_venta: number | null
           qr_fiscal: string | null
+          subtotal_neto: number
           tipo_comprobante: string
           total: number
         }
@@ -481,10 +565,16 @@ export type Database = {
           discount?: number
           error_fiscal?: string | null
           estado_fiscal?: string
+          exento?: number
           id?: string
+          iva_105?: number
+          iva_21?: number
+          iva_27?: number
           numero_comprobante?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
+          punto_venta?: number | null
           qr_fiscal?: string | null
+          subtotal_neto?: number
           tipo_comprobante?: string
           total?: number
         }
@@ -500,10 +590,16 @@ export type Database = {
           discount?: number
           error_fiscal?: string | null
           estado_fiscal?: string
+          exento?: number
           id?: string
+          iva_105?: number
+          iva_21?: number
+          iva_27?: number
           numero_comprobante?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
+          punto_venta?: number | null
           qr_fiscal?: string | null
+          subtotal_neto?: number
           tipo_comprobante?: string
           total?: number
         }
@@ -758,6 +854,15 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      next_invoice_number: {
+        Args: {
+          _branch_id: string
+          _company_id: string
+          _punto_venta: number
+          _tipo: string
+        }
+        Returns: number
+      }
       super_admin_exists: { Args: never; Returns: boolean }
       user_has_company_role: {
         Args: {

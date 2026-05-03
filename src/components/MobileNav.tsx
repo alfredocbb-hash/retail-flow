@@ -9,30 +9,27 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { useState } from "react";
 
 const primary = [
-  { to: "/app/pos", label: "POS", icon: ShoppingCart, roles: ["owner", "cashier"] },
-  { to: "/app/products", label: "Stock", icon: Package, roles: ["owner"] },
-  { to: "/app/customers", label: "Clientes", icon: Users, roles: ["owner", "cashier"] },
-  { to: "/app/dashboard", label: "Inicio", icon: LayoutDashboard, roles: ["owner"] },
+  { to: "/app/pos", label: "POS", icon: ShoppingCart, module: "pos" },
+  { to: "/app/products", label: "Stock", icon: Package, module: "products" },
+  { to: "/app/customers", label: "Clientes", icon: Users, module: "customers" },
+  { to: "/app/dashboard", label: "Inicio", icon: LayoutDashboard, module: "dashboard" },
 ] as const;
 
 const moreItems = [
-  { to: "/app/sales", label: "Ventas", icon: Receipt, roles: ["owner"] },
-  { to: "/app/admin/company", label: "Mi empresa", icon: Building2, roles: ["owner"] },
-  { to: "/app/admin/team", label: "Equipo", icon: UserCog, roles: ["owner"] },
-  { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, roles: ["owner"] },
-  { to: "/app/settings", label: "Configuración", icon: Settings, roles: ["owner"] },
+  { to: "/app/sales", label: "Ventas", icon: Receipt, module: "sales" },
+  { to: "/app/admin/company", label: "Mi empresa", icon: Building2, module: "admin_company" },
+  { to: "/app/admin/team", label: "Equipo", icon: UserCog, module: "admin_team" },
+  { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, module: "admin_subs" },
+  { to: "/app/settings", label: "Configuración", icon: Settings, module: "admin_settings" },
 ] as const;
 
 export function MobileNav() {
-  const { isOwner, isCashier, isSuperAdmin } = useAuth();
+  const { isOwner, isSuperAdmin, can } = useAuth();
   const loc = useLocation();
   const [open, setOpen] = useState(false);
 
-  const allowed = (roles: readonly string[]) =>
-    (isOwner && roles.includes("owner")) || (isCashier && roles.includes("cashier"));
-
-  const visiblePrimary = primary.filter((i) => allowed(i.roles)).slice(0, 4);
-  const visibleMore = moreItems.filter((i) => allowed(i.roles));
+  const visiblePrimary = primary.filter((i) => can(i.module)).slice(0, 4);
+  const visibleMore = moreItems.filter((i) => can(i.module));
 
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-border flex justify-around py-2">

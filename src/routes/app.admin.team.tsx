@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { GlassCard } from "@/components/GlassCard";
 import { useBranch } from "@/lib/branch-context";
-import { Loader2, UserCog, Plus, Trash2, KeyRound, RefreshCw, Eye, EyeOff, Copy } from "lucide-react";
+import { Loader2, UserCog, Plus, Trash2, KeyRound, RefreshCw, Eye, EyeOff, Copy, Pencil } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -58,7 +58,8 @@ function genPwd() {
 }
 
 function TeamPage() {
-  const { company, isOwner, loading } = useAuth();
+  const { company, isOwner, isAdmin, loading } = useAuth();
+  const canManage = isOwner || isAdmin;
   const { branches } = useBranch();
   const navigate = useNavigate();
   const [members, setMembers] = useState<Member[]>([]);
@@ -75,13 +76,17 @@ function TeamPage() {
   const [pwShow, setPwShow] = useState(false);
   const [pwSubmitting, setPwSubmitting] = useState(false);
 
+  const [editTarget, setEditTarget] = useState<Member | null>(null);
+  const [editForm, setEditForm] = useState({ fullName: "", role: "cashier" as AssignableRole, branchId: "all" as string });
+  const [editSubmitting, setEditSubmitting] = useState(false);
+
   const createFn = useServerFn(ownerCreateTeamUser);
   const setPwFn = useServerFn(ownerSetTeamPassword);
   const updateRoleFn = useServerFn(ownerUpdateTeamRole);
 
   useEffect(() => {
-    if (!loading && !isOwner) navigate({ to: "/" });
-  }, [loading, isOwner, navigate]);
+    if (!loading && !canManage) navigate({ to: "/" });
+  }, [loading, canManage, navigate]);
 
   const load = useCallback(async () => {
     if (!company) return;
@@ -143,26 +148,38 @@ function TeamPage() {
     load();
   };
 
-  const changeRole = async (m: Member, nextRole: AssignableRole) => {
-    if (m.role === nextRole) return;
-    try {
-      await updateRoleFn({ data: { roleId: m.roleId, role: nextRole, branchId: m.branchId } });
-      toast.success("Rol actualizado");
-      load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo actualizar.");
-    }
+  const openEdit = (m: Member) => {
+    setEditForm({
+      fullName: m.fullName ?? "",
+      role: (ASSIGNABLE.find((r) => r.value === m.role)?.value ?? "cashier") as AssignableRole,
+      branchId: m.branchId ?? "all",
+    });
+    setEditTarget(m);
   };
 
-  const changeBranch = async (m: Member, nextBranch: string) => {
-    const branchId = nextBranch === "all" ? null : nextBranch;
-    if (m.branchId === branchId) return;
+  const submitEdit = async () => {
+    if (!editTarget) return;
+    if (!editForm.fullName.trim()) {
+      toast.error("El nombre no puede estar vacío.");
+      return;
+    }
+    setEditSubmitting(true);
     try {
-      await updateRoleFn({ data: { roleId: m.roleId, role: m.role as AssignableRole, branchId } });
-      toast.success("Sucursal actualizada");
+      await updateRoleFn({
+        data: {
+          roleId: editTarget.roleId,
+          role: editForm.role,
+          branchId: editForm.branchId === "all" ? null : editForm.branchId,
+          fullName: editForm.fullName.trim(),
+        },
+      });
+      toast.success("Usuario actualizado");
+      setEditTarget(null);
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo actualizar.");
+    } finally {
+      setEditSubmitting(false);
     }
   };
 
@@ -230,23 +247,17 @@ function TeamPage() {
                   </span>
                 ) : (
                   <>
-                    <Select value={m.role} onValueChange={(v) => changeRole(m, v as AssignableRole)}>
-                      <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {ASSIGNABLE.map((r) => (
-                          <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Select value={m.branchId ?? "all"} onValueChange={(v) => changeBranch(m, v)}>
-                      <SelectTrigger className="h-8 w-32"><SelectValue placeholder="Sucursal" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todas</SelectItem>
-                        {branches.map((b) => (
-                          <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="hidden sm:flex flex-col items-end gap-0.5 mr-1">
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">
+                        {ROLE_LABEL[m.role] ?? m.role}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {m.branchName ?? "Todas las sucursales"}
+                      </span>
+                    </div>
+                    <Button size="icon" variant="ghost" onClick={() => openEdit(m)} title="Editar">
+                      <Pencil className="size-4" />
+                    </Button>
                     <Button size="icon" variant="ghost" onClick={() => { setPwTarget(m); setPwValue(genPwd()); setPwShow(true); }} title="Aplicar clave">
                       <KeyRound className="size-4 text-primary" />
                     </Button>
@@ -359,6 +370,50 @@ function TeamPage() {
             <Button variant="outline" onClick={() => setPwTarget(null)} disabled={pwSubmitting}>Cancelar</Button>
             <Button onClick={submitPwReset} disabled={pwSubmitting || pwValue.length < 8}>
               {pwSubmitting ? <Loader2 className="size-4 animate-spin" /> : "Aplicar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editTarget !== null} onOpenChange={(v) => !v && !editSubmitting && setEditTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar usuario</DialogTitle>
+            <DialogDescription>{editTarget?.email}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs">Nombre completo *</Label>
+              <Input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} />
+            </div>
+            <div>
+              <Label className="text-xs">Rol *</Label>
+              <Select value={editForm.role} onValueChange={(v) => setEditForm({ ...editForm, role: v as AssignableRole })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {ASSIGNABLE.map((r) => (
+                    <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Sucursal</Label>
+              <Select value={editForm.branchId} onValueChange={(v) => setEditForm({ ...editForm, branchId: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas las sucursales</SelectItem>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditTarget(null)} disabled={editSubmitting}>Cancelar</Button>
+            <Button onClick={submitEdit} disabled={editSubmitting}>
+              {editSubmitting ? <Loader2 className="size-4 animate-spin" /> : "Guardar"}
             </Button>
           </DialogFooter>
         </DialogContent>

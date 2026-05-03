@@ -33,6 +33,7 @@ interface AuthContextValue {
   loading: boolean;
   isSuperAdmin: boolean;
   isOwner: boolean;
+  isAdmin: boolean;
   isCashier: boolean;
   can: (module: string) => boolean;
   refresh: () => Promise<void>;
@@ -118,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isSuperAdmin = roles.some((r) => r.role === "super_admin");
   const isOwner = roles.some((r) => r.role === "owner");
+  const isAdmin = roles.some((r) => r.role === "admin");
   const isCashier = roles.some((r) => r.role === "cashier");
 
   const can = (module: string): boolean => {
@@ -140,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isSuperAdmin,
         isOwner,
+        isAdmin,
         isCashier,
         can,
         refresh,

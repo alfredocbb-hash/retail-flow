@@ -77,7 +77,16 @@ function TransfersPage() {
       toast.success(label);
       reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error");
+      let msg = "Error";
+      if (e instanceof Response) {
+        try { msg = (await e.text()) || `Error ${e.status}`; }
+        catch { msg = `Error ${e.status}: sesión expirada o sin permisos`; }
+      } else if (e instanceof Error) {
+        msg = e.message;
+      } else if (typeof e === "string") {
+        msg = e;
+      }
+      toast.error(msg);
     }
   };
 

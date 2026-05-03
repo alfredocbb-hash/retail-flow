@@ -9,6 +9,7 @@ import { GlassCard } from "@/components/GlassCard";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { Plus, Edit, AlertTriangle, Download, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 
@@ -219,6 +220,22 @@ function ProductsPage() {
             <div><Label>Precio venta</Label><Input type="number" step="0.01" value={form.sale_price} onChange={(e) => setForm({ ...form, sale_price: e.target.value })} /></div>
             <div><Label>Stock</Label><Input type="number" step="0.01" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></div>
             <div><Label>Stock mínimo</Label><Input type="number" step="0.01" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} /></div>
+            <div><Label>Unidad de venta</Label>
+              <Select value={form.unit} onValueChange={(v) => setForm({ ...form, unit: v })}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unidad">Unidad</SelectItem>
+                  <SelectItem value="m3">Metro cúbico (m³)</SelectItem>
+                  <SelectItem value="kg">Kilogramo</SelectItem>
+                  <SelectItem value="m2">Metro cuadrado (m²)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div><Label>Volumen por unidad (m³)</Label>
+              <Input type="number" step="0.0001" value={form.volume_m3}
+                onChange={(e) => setForm({ ...form, volume_m3: e.target.value })} />
+              <p className="text-[11px] text-muted-foreground mt-1">Para descuentos por volumen total.</p>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>

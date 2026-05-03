@@ -1,594 +1,627 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
+    PostgrestVersion: "14.5";
+  };
   public: {
     Tables: {
       companies: {
         Row: {
-          condicion_iva: string | null
-          contact_email: string | null
-          created_at: string
-          cuit: string | null
-          direccion: string | null
-          id: string
-          logo_url: string | null
-          modo_fiscal: string
-          name: string
-          plan_type: Database["public"]["Enums"]["plan_type"]
-          punto_venta: number | null
-          razon_social: string | null
-          subscription_status: Database["public"]["Enums"]["subscription_status"]
-          trial_ends_at: string | null
-          updated_at: string
-        }
+          condicion_iva: string | null;
+          contact_email: string | null;
+          created_at: string;
+          cuit: string | null;
+          direccion: string | null;
+          id: string;
+          logo_url: string | null;
+          modo_fiscal: string;
+          name: string;
+          plan_type: Database["public"]["Enums"]["plan_type"];
+          punto_venta: number | null;
+          razon_social: string | null;
+          subscription_status: Database["public"]["Enums"]["subscription_status"];
+          trial_ends_at: string | null;
+          updated_at: string;
+        };
         Insert: {
-          condicion_iva?: string | null
-          contact_email?: string | null
-          created_at?: string
-          cuit?: string | null
-          direccion?: string | null
-          id?: string
-          logo_url?: string | null
-          modo_fiscal?: string
-          name: string
-          plan_type?: Database["public"]["Enums"]["plan_type"]
-          punto_venta?: number | null
-          razon_social?: string | null
-          subscription_status?: Database["public"]["Enums"]["subscription_status"]
-          trial_ends_at?: string | null
-          updated_at?: string
-        }
+          condicion_iva?: string | null;
+          contact_email?: string | null;
+          created_at?: string;
+          cuit?: string | null;
+          direccion?: string | null;
+          id?: string;
+          logo_url?: string | null;
+          modo_fiscal?: string;
+          name: string;
+          plan_type?: Database["public"]["Enums"]["plan_type"];
+          punto_venta?: number | null;
+          razon_social?: string | null;
+          subscription_status?: Database["public"]["Enums"]["subscription_status"];
+          trial_ends_at?: string | null;
+          updated_at?: string;
+        };
         Update: {
-          condicion_iva?: string | null
-          contact_email?: string | null
-          created_at?: string
-          cuit?: string | null
-          direccion?: string | null
-          id?: string
-          logo_url?: string | null
-          modo_fiscal?: string
-          name?: string
-          plan_type?: Database["public"]["Enums"]["plan_type"]
-          punto_venta?: number | null
-          razon_social?: string | null
-          subscription_status?: Database["public"]["Enums"]["subscription_status"]
-          trial_ends_at?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
+          condicion_iva?: string | null;
+          contact_email?: string | null;
+          created_at?: string;
+          cuit?: string | null;
+          direccion?: string | null;
+          id?: string;
+          logo_url?: string | null;
+          modo_fiscal?: string;
+          name?: string;
+          plan_type?: Database["public"]["Enums"]["plan_type"];
+          punto_venta?: number | null;
+          razon_social?: string | null;
+          subscription_status?: Database["public"]["Enums"]["subscription_status"];
+          trial_ends_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      branches: {
+        Row: {
+          active: boolean;
+          address: string | null;
+          company_id: string;
+          created_at: string;
+          id: string;
+          is_default: boolean;
+          name: string;
+          updated_at: string;
+        };
+        Insert: {
+          active?: boolean;
+          address?: string | null;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          is_default?: boolean;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          address?: string | null;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          is_default?: boolean;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "branches_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       customers: {
         Row: {
-          company_id: string
-          condicion_iva: string | null
-          created_at: string
-          cuit: string | null
-          document: string | null
-          email: string | null
-          id: string
-          name: string
-          phone: string | null
-          updated_at: string
-        }
+          company_id: string;
+          condicion_iva: string | null;
+          created_at: string;
+          cuit: string | null;
+          document: string | null;
+          email: string | null;
+          id: string;
+          name: string;
+          phone: string | null;
+          updated_at: string;
+        };
         Insert: {
-          company_id: string
-          condicion_iva?: string | null
-          created_at?: string
-          cuit?: string | null
-          document?: string | null
-          email?: string | null
-          id?: string
-          name: string
-          phone?: string | null
-          updated_at?: string
-        }
+          company_id: string;
+          condicion_iva?: string | null;
+          created_at?: string;
+          cuit?: string | null;
+          document?: string | null;
+          email?: string | null;
+          id?: string;
+          name: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
         Update: {
-          company_id?: string
-          condicion_iva?: string | null
-          created_at?: string
-          cuit?: string | null
-          document?: string | null
-          email?: string | null
-          id?: string
-          name?: string
-          phone?: string | null
-          updated_at?: string
-        }
+          company_id?: string;
+          condicion_iva?: string | null;
+          created_at?: string;
+          cuit?: string | null;
+          document?: string | null;
+          email?: string | null;
+          id?: string;
+          name?: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "customers_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
+            foreignKeyName: "customers_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       products: {
         Row: {
-          active: boolean
-          barcode: string | null
-          category: string | null
-          company_id: string
-          cost_price: number
-          created_at: string
-          id: string
-          image_url: string | null
-          iva_rate: number
-          min_stock: number
-          name: string
-          sale_price: number
-          sku: string | null
-          stock: number
-          updated_at: string
-        }
+          active: boolean;
+          barcode: string | null;
+          category: string | null;
+          company_id: string;
+          cost_price: number;
+          created_at: string;
+          id: string;
+          image_url: string | null;
+          iva_rate: number;
+          min_stock: number;
+          name: string;
+          sale_price: number;
+          sku: string | null;
+          stock: number;
+          updated_at: string;
+        };
         Insert: {
-          active?: boolean
-          barcode?: string | null
-          category?: string | null
-          company_id: string
-          cost_price?: number
-          created_at?: string
-          id?: string
-          image_url?: string | null
-          iva_rate?: number
-          min_stock?: number
-          name: string
-          sale_price?: number
-          sku?: string | null
-          stock?: number
-          updated_at?: string
-        }
+          active?: boolean;
+          barcode?: string | null;
+          category?: string | null;
+          company_id: string;
+          cost_price?: number;
+          created_at?: string;
+          id?: string;
+          image_url?: string | null;
+          iva_rate?: number;
+          min_stock?: number;
+          name: string;
+          sale_price?: number;
+          sku?: string | null;
+          stock?: number;
+          updated_at?: string;
+        };
         Update: {
-          active?: boolean
-          barcode?: string | null
-          category?: string | null
-          company_id?: string
-          cost_price?: number
-          created_at?: string
-          id?: string
-          image_url?: string | null
-          iva_rate?: number
-          min_stock?: number
-          name?: string
-          sale_price?: number
-          sku?: string | null
-          stock?: number
-          updated_at?: string
-        }
+          active?: boolean;
+          barcode?: string | null;
+          category?: string | null;
+          company_id?: string;
+          cost_price?: number;
+          created_at?: string;
+          id?: string;
+          image_url?: string | null;
+          iva_rate?: number;
+          min_stock?: number;
+          name?: string;
+          sale_price?: number;
+          sku?: string | null;
+          stock?: number;
+          updated_at?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "products_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
+            foreignKeyName: "products_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       profiles: {
         Row: {
-          company_id: string | null
-          created_at: string
-          full_name: string | null
-          id: string
-          updated_at: string
-        }
+          company_id: string | null;
+          created_at: string;
+          full_name: string | null;
+          id: string;
+          updated_at: string;
+        };
         Insert: {
-          company_id?: string | null
-          created_at?: string
-          full_name?: string | null
-          id: string
-          updated_at?: string
-        }
+          company_id?: string | null;
+          created_at?: string;
+          full_name?: string | null;
+          id: string;
+          updated_at?: string;
+        };
         Update: {
-          company_id?: string | null
-          created_at?: string
-          full_name?: string | null
-          id?: string
-          updated_at?: string
-        }
+          company_id?: string | null;
+          created_at?: string;
+          full_name?: string | null;
+          id?: string;
+          updated_at?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "profiles_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
+            foreignKeyName: "profiles_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       sale_items: {
         Row: {
-          company_id: string
-          created_at: string
-          id: string
-          product_id: string | null
-          product_name: string
-          profit: number
-          qty: number
-          sale_id: string
-          unit_cost: number
-          unit_price: number
-        }
+          company_id: string;
+          created_at: string;
+          id: string;
+          product_id: string | null;
+          product_name: string;
+          profit: number;
+          qty: number;
+          sale_id: string;
+          unit_cost: number;
+          unit_price: number;
+        };
         Insert: {
-          company_id: string
-          created_at?: string
-          id?: string
-          product_id?: string | null
-          product_name: string
-          profit?: number
-          qty: number
-          sale_id: string
-          unit_cost?: number
-          unit_price: number
-        }
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          product_id?: string | null;
+          product_name: string;
+          profit?: number;
+          qty: number;
+          sale_id: string;
+          unit_cost?: number;
+          unit_price: number;
+        };
         Update: {
-          company_id?: string
-          created_at?: string
-          id?: string
-          product_id?: string | null
-          product_name?: string
-          profit?: number
-          qty?: number
-          sale_id?: string
-          unit_cost?: number
-          unit_price?: number
-        }
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          product_id?: string | null;
+          product_name?: string;
+          profit?: number;
+          qty?: number;
+          sale_id?: string;
+          unit_cost?: number;
+          unit_price?: number;
+        };
         Relationships: [
           {
-            foreignKeyName: "sale_items_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
+            foreignKeyName: "sale_items_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "sale_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            foreignKeyName: "sale_items_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "sale_items_sale_id_fkey"
-            columns: ["sale_id"]
-            isOneToOne: false
-            referencedRelation: "sales"
-            referencedColumns: ["id"]
+            foreignKeyName: "sale_items_sale_id_fkey";
+            columns: ["sale_id"];
+            isOneToOne: false;
+            referencedRelation: "sales";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       sales: {
         Row: {
-          amount_received: number | null
-          cae: string | null
-          cae_vencimiento: string | null
-          cashier_id: string | null
-          company_id: string
-          created_at: string
-          customer_id: string | null
-          discount: number
-          error_fiscal: string | null
-          estado_fiscal: string
-          id: string
-          numero_comprobante: string | null
-          payment_method: Database["public"]["Enums"]["payment_method"]
-          qr_fiscal: string | null
-          tipo_comprobante: string
-          total: number
-        }
+          amount_received: number | null;
+          cae: string | null;
+          cae_vencimiento: string | null;
+          cashier_id: string | null;
+          company_id: string;
+          created_at: string;
+          customer_id: string | null;
+          discount: number;
+          error_fiscal: string | null;
+          estado_fiscal: string;
+          id: string;
+          numero_comprobante: string | null;
+          payment_method: Database["public"]["Enums"]["payment_method"];
+          qr_fiscal: string | null;
+          tipo_comprobante: string;
+          total: number;
+        };
         Insert: {
-          amount_received?: number | null
-          cae?: string | null
-          cae_vencimiento?: string | null
-          cashier_id?: string | null
-          company_id: string
-          created_at?: string
-          customer_id?: string | null
-          discount?: number
-          error_fiscal?: string | null
-          estado_fiscal?: string
-          id?: string
-          numero_comprobante?: string | null
-          payment_method?: Database["public"]["Enums"]["payment_method"]
-          qr_fiscal?: string | null
-          tipo_comprobante?: string
-          total?: number
-        }
+          amount_received?: number | null;
+          cae?: string | null;
+          cae_vencimiento?: string | null;
+          cashier_id?: string | null;
+          company_id: string;
+          created_at?: string;
+          customer_id?: string | null;
+          discount?: number;
+          error_fiscal?: string | null;
+          estado_fiscal?: string;
+          id?: string;
+          numero_comprobante?: string | null;
+          payment_method?: Database["public"]["Enums"]["payment_method"];
+          qr_fiscal?: string | null;
+          tipo_comprobante?: string;
+          total?: number;
+        };
         Update: {
-          amount_received?: number | null
-          cae?: string | null
-          cae_vencimiento?: string | null
-          cashier_id?: string | null
-          company_id?: string
-          created_at?: string
-          customer_id?: string | null
-          discount?: number
-          error_fiscal?: string | null
-          estado_fiscal?: string
-          id?: string
-          numero_comprobante?: string | null
-          payment_method?: Database["public"]["Enums"]["payment_method"]
-          qr_fiscal?: string | null
-          tipo_comprobante?: string
-          total?: number
-        }
+          amount_received?: number | null;
+          cae?: string | null;
+          cae_vencimiento?: string | null;
+          cashier_id?: string | null;
+          company_id?: string;
+          created_at?: string;
+          customer_id?: string | null;
+          discount?: number;
+          error_fiscal?: string | null;
+          estado_fiscal?: string;
+          id?: string;
+          numero_comprobante?: string | null;
+          payment_method?: Database["public"]["Enums"]["payment_method"];
+          qr_fiscal?: string | null;
+          tipo_comprobante?: string;
+          total?: number;
+        };
         Relationships: [
           {
-            foreignKeyName: "sales_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
+            foreignKeyName: "sales_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "sales_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
+            foreignKeyName: "sales_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       subscription_logs: {
         Row: {
-          changed_by: string | null
-          company_id: string
-          created_at: string
-          id: string
-          new_status: Database["public"]["Enums"]["subscription_status"]
-          note: string | null
-          old_status: Database["public"]["Enums"]["subscription_status"] | null
-        }
+          changed_by: string | null;
+          company_id: string;
+          created_at: string;
+          id: string;
+          new_status: Database["public"]["Enums"]["subscription_status"];
+          note: string | null;
+          old_status: Database["public"]["Enums"]["subscription_status"] | null;
+        };
         Insert: {
-          changed_by?: string | null
-          company_id: string
-          created_at?: string
-          id?: string
-          new_status: Database["public"]["Enums"]["subscription_status"]
-          note?: string | null
-          old_status?: Database["public"]["Enums"]["subscription_status"] | null
-        }
+          changed_by?: string | null;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          new_status: Database["public"]["Enums"]["subscription_status"];
+          note?: string | null;
+          old_status?: Database["public"]["Enums"]["subscription_status"] | null;
+        };
         Update: {
-          changed_by?: string | null
-          company_id?: string
-          created_at?: string
-          id?: string
-          new_status?: Database["public"]["Enums"]["subscription_status"]
-          note?: string | null
-          old_status?: Database["public"]["Enums"]["subscription_status"] | null
-        }
+          changed_by?: string | null;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          new_status?: Database["public"]["Enums"]["subscription_status"];
+          note?: string | null;
+          old_status?: Database["public"]["Enums"]["subscription_status"] | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "subscription_logs_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
+            foreignKeyName: "subscription_logs_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       user_roles: {
         Row: {
-          company_id: string | null
-          created_at: string
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
+          company_id: string | null;
+          created_at: string;
+          id: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
         Insert: {
-          company_id?: string | null
-          created_at?: string
-          id?: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
+          company_id?: string | null;
+          created_at?: string;
+          id?: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
         Update: {
-          company_id?: string | null
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
-        }
+          company_id?: string | null;
+          created_at?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["app_role"];
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "user_roles_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
+            foreignKeyName: "user_roles_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
           },
-        ]
-      }
-    }
+        ];
+      };
+    };
     Views: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     Functions: {
-      company_is_active: { Args: { _company_id: string }; Returns: boolean }
-      find_user_id_by_email: { Args: { _email: string }; Returns: string }
+      company_is_active: { Args: { _company_id: string }; Returns: boolean };
+      find_user_id_by_email: { Args: { _email: string }; Returns: string };
       get_company_users: {
-        Args: { _company_id: string }
+        Args: { _company_id: string };
         Returns: {
-          created_at: string
-          email: string
-          full_name: string
-          role: Database["public"]["Enums"]["app_role"]
-          role_id: string
-          user_id: string
-        }[]
-      }
-      get_global_metrics: { Args: never; Returns: Json }
-      get_user_company: { Args: { _user_id: string }; Returns: string }
+          created_at: string;
+          email: string;
+          full_name: string;
+          role: Database["public"]["Enums"]["app_role"];
+          role_id: string;
+          user_id: string;
+        }[];
+      };
+      get_global_metrics: { Args: never; Returns: Json };
+      get_user_company: { Args: { _user_id: string }; Returns: string };
       get_user_emails: {
-        Args: { _user_ids: string[] }
+        Args: { _user_ids: string[] };
         Returns: {
-          email: string
-          id: string
-        }[]
-      }
+          email: string;
+          id: string;
+        }[];
+      };
       has_role: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
-      }
-      is_super_admin: { Args: { _user_id: string }; Returns: boolean }
-      super_admin_exists: { Args: never; Returns: boolean }
+          _role: Database["public"]["Enums"]["app_role"];
+          _user_id: string;
+        };
+        Returns: boolean;
+      };
+      is_super_admin: { Args: { _user_id: string }; Returns: boolean };
+      super_admin_exists: { Args: never; Returns: boolean };
       super_admin_set_user_password: {
-        Args: { _new_password: string; _user_id: string }
-        Returns: undefined
-      }
+        Args: { _new_password: string; _user_id: string };
+        Returns: undefined;
+      };
       user_has_company_role: {
         Args: {
-          _company_id: string
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
-      }
-    }
+          _company_id: string;
+          _role: Database["public"]["Enums"]["app_role"];
+          _user_id: string;
+        };
+        Returns: boolean;
+      };
+    };
     Enums: {
-      app_role: "super_admin" | "owner" | "cashier"
-      payment_method: "cash" | "debit"
-      plan_type: "basic" | "pro" | "enterprise"
-      subscription_status: "active" | "inactive" | "trial"
-    }
+      app_role: "super_admin" | "owner" | "cashier";
+      payment_method: "cash" | "debit";
+      plan_type: "basic" | "pro" | "enterprise";
+      subscription_status: "active" | "inactive" | "trial";
+    };
     CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
       }
       ? R
       : never
-    : never
+    : never;
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+        Insert: infer I;
       }
       ? I
       : never
-    : never
+    : never;
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+        Update: infer U;
       }
       ? U
       : never
-    : never
+    : never;
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+    : never;
 
 export const Constants = {
   public: {
@@ -599,4 +632,4 @@ export const Constants = {
       subscription_status: ["active", "inactive", "trial"],
     },
   },
-} as const
+} as const;

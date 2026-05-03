@@ -1,7 +1,16 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import {
-  LayoutDashboard, ShoppingCart, Package, Receipt, Users,
-  MoreHorizontal, Building2, UserCog, CreditCard, Settings, Shield,
+  LayoutDashboard,
+  ShoppingCart,
+  Package,
+  Receipt,
+  Users,
+  MoreHorizontal,
+  Building2,
+  UserCog,
+  CreditCard,
+  Settings,
+  Shield,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
@@ -40,10 +49,14 @@ export function MobileNav() {
         const Icon = item.icon;
         const active = loc.pathname === item.to;
         return (
-          <Link key={item.to} to={item.to} className={cn(
-            "flex flex-col items-center gap-1 px-3 py-1 text-[10px]",
-            active ? "text-primary" : "text-muted-foreground",
-          )}>
+          <Link
+            key={item.to}
+            to={item.to}
+            className={cn(
+              "flex flex-col items-center gap-1 px-3 py-1 text-[10px]",
+              active ? "text-primary" : "text-muted-foreground",
+            )}
+          >
             <Icon className="size-5" />
             {item.label}
           </Link>
@@ -57,11 +70,16 @@ export function MobileNav() {
             </button>
           </SheetTrigger>
           <SheetContent side="bottom" className="rounded-t-2xl">
-            <SheetHeader><SheetTitle>Más opciones</SheetTitle></SheetHeader>
+            <SheetHeader>
+              <SheetTitle>Más opciones</SheetTitle>
+            </SheetHeader>
             <div className="grid grid-cols-3 gap-3 mt-4">
               {isSuperAdmin && (
-                <Link to="/super-admin" onClick={() => setOpen(false)}
-                  className="flex flex-col items-center gap-2 p-3 rounded-lg bg-muted/30 hover:bg-muted/50">
+                <Link
+                  to="/super-admin"
+                  onClick={() => setOpen(false)}
+                  className="flex flex-col items-center gap-2 p-3 rounded-lg bg-muted/30 hover:bg-muted/50"
+                >
                   <Shield className="size-6 text-primary" />
                   <span className="text-xs">Super Admin</span>
                 </Link>
@@ -69,8 +87,12 @@ export function MobileNav() {
               {visibleMore.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link key={item.to} to={item.to} onClick={() => setOpen(false)}
-                    className="flex flex-col items-center gap-2 p-3 rounded-lg bg-muted/30 hover:bg-muted/50">
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setOpen(false)}
+                    className="flex flex-col items-center gap-2 p-3 rounded-lg bg-muted/30 hover:bg-muted/50"
+                  >
                     <Icon className="size-6 text-primary" />
                     <span className="text-xs text-center">{item.label}</span>
                   </Link>

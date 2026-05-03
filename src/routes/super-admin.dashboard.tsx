@@ -2,7 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { GlassCard } from "@/components/GlassCard";
-import { Building2, CheckCircle2, Clock, XCircle, TrendingUp, Receipt, Loader2 } from "lucide-react";
+import {
+  Building2,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  TrendingUp,
+  Receipt,
+  Loader2,
+} from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 
 export const Route = createFileRoute("/super-admin/dashboard")({
@@ -32,16 +40,30 @@ function DashboardPage() {
   }, []);
 
   if (loading) {
-    return <div className="p-6 flex justify-center"><Loader2 className="size-6 animate-spin text-primary" /></div>;
+    return (
+      <div className="p-6 flex justify-center">
+        <Loader2 className="size-6 animate-spin text-primary" />
+      </div>
+    );
   }
 
   if (!metrics) return <div className="p-6 text-muted-foreground">Sin datos</div>;
 
   const cards = [
-    { label: "Empresas totales", value: metrics.companies_total, icon: Building2, tone: "text-primary" },
+    {
+      label: "Empresas totales",
+      value: metrics.companies_total,
+      icon: Building2,
+      tone: "text-primary",
+    },
     { label: "Activas", value: metrics.companies_active, icon: CheckCircle2, tone: "text-success" },
     { label: "Trial", value: metrics.companies_trial, icon: Clock, tone: "text-warning" },
-    { label: "Suspendidas", value: metrics.companies_inactive, icon: XCircle, tone: "text-destructive" },
+    {
+      label: "Suspendidas",
+      value: metrics.companies_inactive,
+      icon: XCircle,
+      tone: "text-destructive",
+    },
   ];
 
   return (
@@ -75,7 +97,9 @@ function DashboardPage() {
             <h2 className="font-semibold">Ventas del mes</h2>
           </div>
           <p className="text-3xl font-bold">{formatCurrency(metrics.sales_month_total)}</p>
-          <p className="text-xs text-muted-foreground mt-1">{metrics.sales_month_count} ventas registradas</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {metrics.sales_month_count} ventas registradas
+          </p>
         </GlassCard>
 
         <GlassCard>
@@ -84,7 +108,9 @@ function DashboardPage() {
             <h2 className="font-semibold">Crecimiento (30d)</h2>
           </div>
           <p className="text-3xl font-bold">+{metrics.companies_new_30d}</p>
-          <p className="text-xs text-muted-foreground mt-1">empresas nuevas en los últimos 30 días</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            empresas nuevas en los últimos 30 días
+          </p>
         </GlassCard>
       </div>
 
@@ -93,18 +119,25 @@ function DashboardPage() {
         <div className="space-y-2">
           {metrics.top_companies.length === 0 ? (
             <p className="text-sm text-muted-foreground">Sin ventas este mes</p>
-          ) : metrics.top_companies.map((c, i) => (
-            <div key={c.id} className="flex items-center justify-between p-2 rounded-md bg-muted/20">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="size-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-mono">{i + 1}</span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{c.name}</p>
-                  <p className="text-xs text-muted-foreground">{c.sales_count} ventas</p>
+          ) : (
+            metrics.top_companies.map((c, i) => (
+              <div
+                key={c.id}
+                className="flex items-center justify-between p-2 rounded-md bg-muted/20"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="size-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-mono">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{c.name}</p>
+                    <p className="text-xs text-muted-foreground">{c.sales_count} ventas</p>
+                  </div>
                 </div>
+                <p className="font-mono text-sm">{formatCurrency(c.revenue)}</p>
               </div>
-              <p className="font-mono text-sm">{formatCurrency(c.revenue)}</p>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </GlassCard>
     </div>

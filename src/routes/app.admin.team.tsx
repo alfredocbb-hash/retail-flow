@@ -34,10 +34,26 @@ function TeamPage() {
     if (!company) return;
     supabase.rpc("get_company_users", { _company_id: company.id }).then(({ data, error }) => {
       if (error) toast.error(error.message);
-      else setMembers((data ?? []).map((r: { role_id: string; user_id: string; role: string; full_name: string | null; email: string | null; created_at: string }) => ({
-        roleId: r.role_id, userId: r.user_id, role: r.role,
-        fullName: r.full_name, email: r.email, createdAt: r.created_at,
-      })));
+      else
+        setMembers(
+          (data ?? []).map(
+            (r: {
+              role_id: string;
+              user_id: string;
+              role: string;
+              full_name: string | null;
+              email: string | null;
+              created_at: string;
+            }) => ({
+              roleId: r.role_id,
+              userId: r.user_id,
+              role: r.role,
+              fullName: r.full_name,
+              email: r.email,
+              createdAt: r.created_at,
+            }),
+          ),
+        );
       setLoadingData(false);
     });
   }, [company]);
@@ -59,7 +75,9 @@ function TeamPage() {
         </div>
 
         {loadingData ? (
-          <div className="py-8 flex justify-center"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
+          <div className="py-8 flex justify-center">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          </div>
         ) : members.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Sin miembros</p>
         ) : (
@@ -70,12 +88,20 @@ function TeamPage() {
                   {(m.fullName ?? m.email ?? "?").slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{m.fullName ?? m.email ?? "Sin nombre"}</p>
-                  <p className="text-xs text-muted-foreground truncate">{m.email ?? "—"} · desde {formatDate(m.createdAt)}</p>
+                  <p className="text-sm font-medium truncate">
+                    {m.fullName ?? m.email ?? "Sin nombre"}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {m.email ?? "—"} · desde {formatDate(m.createdAt)}
+                  </p>
                 </div>
-                <span className={`text-xs font-mono px-2 py-0.5 rounded ${
-                  m.role === "owner" ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"
-                }`}>{m.role}</span>
+                <span
+                  className={`text-xs font-mono px-2 py-0.5 rounded ${
+                    m.role === "owner" ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"
+                  }`}
+                >
+                  {m.role}
+                </span>
               </div>
             ))}
           </div>

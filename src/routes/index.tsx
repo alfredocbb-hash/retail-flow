@@ -42,8 +42,8 @@ function Landing() {
           Gestión integral para tu <span className="text-gradient">supermercado</span>
         </h1>
         <p className="mt-6 max-w-2xl mx-auto text-lg text-muted-foreground">
-          POS de alto rendimiento, control de inventario, reportes en tiempo real y
-          aislamiento total entre empresas.
+          POS de alto rendimiento, control de inventario, reportes en tiempo real y aislamiento
+          total entre empresas.
         </p>
         <div className="mt-8 flex justify-center gap-3 flex-wrap">
           <Button asChild variant="outline" size="lg">
@@ -55,9 +55,21 @@ function Landing() {
       <section className="container mx-auto px-4 py-16">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: ShoppingCart, title: "POS Rápido", desc: "Escaneo de códigos, atajos de teclado, drawer con detalle." },
-            { icon: Package, title: "Inventario", desc: "Stock crítico, importación CSV y descuento automático." },
-            { icon: BarChart3, title: "Reportes", desc: "Dashboard con ventas, margen y exportación a Excel." },
+            {
+              icon: ShoppingCart,
+              title: "POS Rápido",
+              desc: "Escaneo de códigos, atajos de teclado, drawer con detalle.",
+            },
+            {
+              icon: Package,
+              title: "Inventario",
+              desc: "Stock crítico, importación CSV y descuento automático.",
+            },
+            {
+              icon: BarChart3,
+              title: "Reportes",
+              desc: "Dashboard con ventas, margen y exportación a Excel.",
+            },
             { icon: Shield, title: "Multi-tenant", desc: "Aislamiento total por empresa con RLS." },
           ].map((f) => (
             <GlassCard key={f.title} className="text-center">

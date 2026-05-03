@@ -33,12 +33,13 @@ function SuspendedPage() {
         )}
         <h1 className="text-2xl font-bold">Servicio Suspendido</h1>
         <p className="mt-2 text-muted-foreground">
-          La cuenta de <span className="font-medium text-foreground">{company?.name ?? "tu empresa"}</span>{" "}
-          se encuentra <span className="text-destructive font-medium">inactiva</span>.
+          La cuenta de{" "}
+          <span className="font-medium text-foreground">{company?.name ?? "tu empresa"}</span> se
+          encuentra <span className="text-destructive font-medium">inactiva</span>.
         </p>
         <p className="mt-4 text-sm text-muted-foreground">
-          Por favor contactá al administrador para regularizar tu suscripción y reactivar
-          el acceso a la plataforma.
+          Por favor contactá al administrador para regularizar tu suscripción y reactivar el acceso
+          a la plataforma.
         </p>
         {company?.contact_email && (
           <p className="mt-2 text-sm font-mono text-primary">{company.contact_email}</p>

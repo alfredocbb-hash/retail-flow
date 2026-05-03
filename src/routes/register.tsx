@@ -72,7 +72,8 @@ function RegisterPage() {
         </div>
         <h1 className="text-2xl font-bold text-center mb-1">Alta de usuario</h1>
         <p className="text-sm text-muted-foreground text-center mb-6">
-          Definí la contraseña inicial: el usuario podrá ingresar con email y esa clave. Luego asignalo a una empresa.
+          Definí la contraseña inicial: el usuario podrá ingresar con email y esa clave. Luego
+          asignalo a una empresa.
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -108,7 +109,9 @@ function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1"
             />
-            <p className="text-xs text-muted-foreground mt-1">Mínimo 8 caracteres. Es la clave con la que va a entrar.</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Mínimo 8 caracteres. Es la clave con la que va a entrar.
+            </p>
           </div>
           <Button type="submit" className="w-full" disabled={submitting}>
             {submitting ? "Creando..." : "Crear usuario"}

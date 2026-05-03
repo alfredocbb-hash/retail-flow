@@ -148,8 +148,8 @@ function BootstrapPage() {
           )}
           {user && (
             <p className="text-sm text-muted-foreground">
-              Sesión activa: <span className="text-foreground">{user.email}</span>. Se te
-              asignará el rol super admin.
+              Sesión activa: <span className="text-foreground">{user.email}</span>. Se te asignará
+              el rol super admin.
             </p>
           )}
           <Button type="submit" className="w-full" disabled={submitting}>

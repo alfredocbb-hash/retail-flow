@@ -1,5 +1,13 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Building2, Users, ScrollText, LogOut, Shield, UserPlus } from "lucide-react";
+import {
+  LayoutDashboard,
+  Building2,
+  Users,
+  ScrollText,
+  LogOut,
+  Shield,
+  UserPlus,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -57,7 +65,9 @@ export function SuperAdminSidebar() {
           to="/register"
           className={cn(
             "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
-            loc.pathname === "/register" ? "bg-sidebar-accent text-primary font-medium" : "hover:bg-sidebar-accent",
+            loc.pathname === "/register"
+              ? "bg-sidebar-accent text-primary font-medium"
+              : "hover:bg-sidebar-accent",
           )}
         >
           <UserPlus className="size-4" />
@@ -69,7 +79,12 @@ export function SuperAdminSidebar() {
         <div className="px-3 py-2 mb-2">
           <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
         </div>
-        <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={handleSignOut}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start gap-2"
+          onClick={handleSignOut}
+        >
           <LogOut className="size-4" /> Cerrar sesión
         </Button>
       </div>

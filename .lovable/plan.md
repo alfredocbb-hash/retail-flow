@@ -3,16 +3,19 @@
 Audité el repo y los logs. Conclusiones:
 
 **1. Sobre los secretos (importante)**
+
 - En este proyecto Lovable Cloud ya gestiona `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` y `LOVABLE_API_KEY` automáticamente (confirmado en la lista de secrets del proyecto).
 - El `.env` del repo es **autogenerado** por la integración (la cabecera dice "Do not edit it directly"). No se versiona ni se edita a mano.
 - En runtime, el server lee `process.env.SUPABASE_SERVICE_ROLE_KEY` correctamente vía `src/integrations/supabase/client.server.ts`.
 - Conclusión: **no hay que copiar manualmente la service_role desde el dashboard de Supabase** para que ande Lovable. El paso "copiar service_role" solo aplicaría si alguien clona el repo y lo corre fuera de Lovable.
 
 **2. Sobre /register**
+
 - Funciona contra `supabase.auth.signUp` desde el cliente (publishable key). Los logs de auth muestran logins/recovery exitosos hoy mismo. **No requiere service_role**.
 - Si está fallando, el síntoma típico es "Email link is invalid or has expired" (que aparece en los logs por un click viejo, ya resuelto después con un login OK). Si sigue fallando, hace falta el toast/error exacto.
 
 **3. Sobre "Aplicar clave temporal"**
+
 - **Esta funcionalidad no existe todavía** en el código. La página `/super-admin/users` (`src/routes/super-admin.users.tsx`) solo tiene buscar, filtrar y "quitar acceso" (trash icon). No hay botón ni server function para resetear contraseñas.
 - Por eso "fallaba": no estaba implementada.
 

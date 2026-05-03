@@ -8,7 +8,13 @@ import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/GlassCard";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { Plus, Edit, AlertTriangle, Download, Upload } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 
@@ -58,13 +64,22 @@ function ProductsPage() {
     setItems((data ?? []) as Product[]);
   }, [company]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const filtered = items.filter((i) =>
-    [i.name, i.sku, i.barcode, i.category].filter(Boolean).join(" ").toLowerCase().includes(search.toLowerCase()),
+    [i.name, i.sku, i.barcode, i.category]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(search.toLowerCase()),
   );
 
-  const openNew = () => { setForm(empty); setOpen(true); };
+  const openNew = () => {
+    setForm(empty);
+    setOpen(true);
+  };
   const openEdit = (p: Product) => {
     setForm({
       id: p.id,
@@ -96,7 +111,10 @@ function ProductsPage() {
     const { error } = form.id
       ? await supabase.from("products").update(payload).eq("id", form.id)
       : await supabase.from("products").insert(payload);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Producto guardado");
     setOpen(false);
     load();
@@ -105,8 +123,14 @@ function ProductsPage() {
   const exportXlsx = () => {
     const ws = XLSX.utils.json_to_sheet(
       items.map((p) => ({
-        SKU: p.sku, Codigo: p.barcode, Nombre: p.name, Categoria: p.category,
-        Costo: p.cost_price, Precio: p.sale_price, Stock: p.stock, "Stock min": p.min_stock,
+        SKU: p.sku,
+        Codigo: p.barcode,
+        Nombre: p.name,
+        Categoria: p.category,
+        Costo: p.cost_price,
+        Precio: p.sale_price,
+        Stock: p.stock,
+        "Stock min": p.min_stock,
       })),
     );
     const wb = XLSX.utils.book_new();
@@ -120,20 +144,25 @@ function ProductsPage() {
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf);
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]]);
-    const payload = rows.map((r) => ({
-      company_id: company.id,
-      sku: String(r.SKU ?? r.sku ?? "") || null,
-      barcode: String(r.Codigo ?? r.barcode ?? "") || null,
-      name: String(r.Nombre ?? r.name ?? ""),
-      category: String(r.Categoria ?? r.category ?? "") || null,
-      cost_price: Number(r.Costo ?? r.cost_price ?? 0),
-      sale_price: Number(r.Precio ?? r.sale_price ?? 0),
-      stock: Number(r.Stock ?? r.stock ?? 0),
-      min_stock: Number(r["Stock min"] ?? r.min_stock ?? 0),
-    })).filter((p) => p.name);
+    const payload = rows
+      .map((r) => ({
+        company_id: company.id,
+        sku: String(r.SKU ?? r.sku ?? "") || null,
+        barcode: String(r.Codigo ?? r.barcode ?? "") || null,
+        name: String(r.Nombre ?? r.name ?? ""),
+        category: String(r.Categoria ?? r.category ?? "") || null,
+        cost_price: Number(r.Costo ?? r.cost_price ?? 0),
+        sale_price: Number(r.Precio ?? r.sale_price ?? 0),
+        stock: Number(r.Stock ?? r.stock ?? 0),
+        min_stock: Number(r["Stock min"] ?? r.min_stock ?? 0),
+      }))
+      .filter((p) => p.name);
     const { error } = await supabase.from("products").insert(payload);
     if (error) toast.error(error.message);
-    else { toast.success(`${payload.length} productos importados`); load(); }
+    else {
+      toast.success(`${payload.length} productos importados`);
+      load();
+    }
     e.target.value = "";
   };
 
@@ -145,16 +174,31 @@ function ProductsPage() {
           <p className="text-sm text-muted-foreground">{items.length} en catálogo</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={exportXlsx}><Download className="size-4 mr-2" />Exportar</Button>
+          <Button variant="outline" onClick={exportXlsx}>
+            <Download className="size-4 mr-2" />
+            Exportar
+          </Button>
           <label>
-            <Button variant="outline" asChild><span><Upload className="size-4 mr-2" />Importar CSV</span></Button>
+            <Button variant="outline" asChild>
+              <span>
+                <Upload className="size-4 mr-2" />
+                Importar CSV
+              </span>
+            </Button>
             <input type="file" accept=".csv,.xlsx" onChange={importCsv} className="hidden" />
           </label>
-          <Button onClick={openNew}><Plus className="size-4 mr-2" />Nuevo</Button>
+          <Button onClick={openNew}>
+            <Plus className="size-4 mr-2" />
+            Nuevo
+          </Button>
         </div>
       </div>
 
-      <Input placeholder="Buscar por nombre, SKU o código…" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <Input
+        placeholder="Buscar por nombre, SKU o código…"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
 
       <GlassCard className="p-0 overflow-hidden">
         <div className="overflow-auto">
@@ -178,21 +222,35 @@ function ProductsPage() {
                       <p className="font-medium">{p.name}</p>
                       {p.category && <p className="text-xs text-muted-foreground">{p.category}</p>}
                     </td>
-                    <td className="px-4 py-2 font-mono text-xs">{p.sku} {p.barcode && `· ${p.barcode}`}</td>
-                    <td className="px-4 py-2 text-right font-mono">{formatCurrency(p.cost_price)}</td>
-                    <td className="px-4 py-2 text-right font-mono font-semibold">{formatCurrency(p.sale_price)}</td>
-                    <td className={`px-4 py-2 text-right font-mono ${critical ? "text-warning" : ""}`}>
+                    <td className="px-4 py-2 font-mono text-xs">
+                      {p.sku} {p.barcode && `· ${p.barcode}`}
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {formatCurrency(p.cost_price)}
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono font-semibold">
+                      {formatCurrency(p.sale_price)}
+                    </td>
+                    <td
+                      className={`px-4 py-2 text-right font-mono ${critical ? "text-warning" : ""}`}
+                    >
                       {critical && <AlertTriangle className="inline size-3 mr-1" />}
                       {formatNumber(p.stock, 2)}
                     </td>
                     <td className="px-4 py-2 text-right">
-                      <Button size="icon" variant="ghost" onClick={() => openEdit(p)}><Edit className="size-4" /></Button>
+                      <Button size="icon" variant="ghost" onClick={() => openEdit(p)}>
+                        <Edit className="size-4" />
+                      </Button>
                     </td>
                   </tr>
                 );
               })}
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Sin productos</td></tr>
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                    Sin productos
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -201,20 +259,79 @@ function ProductsPage() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>{form.id ? "Editar producto" : "Nuevo producto"}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>{form.id ? "Editar producto" : "Nuevo producto"}</DialogTitle>
+          </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2"><Label>Nombre *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-            <div><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
-            <div><Label>Código de barras</Label><Input value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} /></div>
-            <div><Label>Categoría</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
-            <div><Label>Costo</Label><Input type="number" step="0.01" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} /></div>
-            <div><Label>Precio venta</Label><Input type="number" step="0.01" value={form.sale_price} onChange={(e) => setForm({ ...form, sale_price: e.target.value })} /></div>
-            <div><Label>Stock</Label><Input type="number" step="0.01" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></div>
-            <div><Label>Stock mínimo</Label><Input type="number" step="0.01" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} /></div>
+            <div className="col-span-2">
+              <Label>Nombre *</Label>
+              <Input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>SKU</Label>
+              <Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} />
+            </div>
+            <div>
+              <Label>Código de barras</Label>
+              <Input
+                value={form.barcode}
+                onChange={(e) => setForm({ ...form, barcode: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Categoría</Label>
+              <Input
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Costo</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={form.cost_price}
+                onChange={(e) => setForm({ ...form, cost_price: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Precio venta</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={form.sale_price}
+                onChange={(e) => setForm({ ...form, sale_price: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Stock</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={form.stock}
+                onChange={(e) => setForm({ ...form, stock: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Stock mínimo</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={form.min_stock}
+                onChange={(e) => setForm({ ...form, min_stock: e.target.value })}
+              />
+            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={save} disabled={!form.name}>Guardar</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={save} disabled={!form.name}>
+              Guardar
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -35,33 +35,44 @@ function LogsPage() {
       .limit(200);
 
     const companyIds = Array.from(new Set((logs ?? []).map((l) => l.company_id)));
-    const userIds = Array.from(new Set((logs ?? []).map((l) => l.changed_by).filter(Boolean) as string[]));
+    const userIds = Array.from(
+      new Set((logs ?? []).map((l) => l.changed_by).filter(Boolean) as string[]),
+    );
 
     const compMap = new Map<string, string>();
     const emailMap = new Map<string, string | null>();
     if (companyIds.length) {
-      const { data: comps } = await supabase.from("companies").select("id, name").in("id", companyIds);
+      const { data: comps } = await supabase
+        .from("companies")
+        .select("id, name")
+        .in("id", companyIds);
       (comps ?? []).forEach((c) => compMap.set(c.id, c.name));
     }
     if (userIds.length) {
       const { data: emails } = await supabase.rpc("get_user_emails", { _user_ids: userIds });
-      (emails ?? []).forEach((e: { id: string; email: string | null }) => emailMap.set(e.id, e.email));
+      (emails ?? []).forEach((e: { id: string; email: string | null }) =>
+        emailMap.set(e.id, e.email),
+      );
     }
 
-    setRows((logs ?? []).map((l) => ({
-      id: l.id,
-      companyId: l.company_id,
-      companyName: compMap.get(l.company_id) ?? null,
-      oldStatus: l.old_status,
-      newStatus: l.new_status,
-      changedBy: l.changed_by,
-      changedByEmail: l.changed_by ? emailMap.get(l.changed_by) ?? null : null,
-      createdAt: l.created_at,
-    })));
+    setRows(
+      (logs ?? []).map((l) => ({
+        id: l.id,
+        companyId: l.company_id,
+        companyName: compMap.get(l.company_id) ?? null,
+        oldStatus: l.old_status,
+        newStatus: l.new_status,
+        changedBy: l.changed_by,
+        changedByEmail: l.changed_by ? (emailMap.get(l.changed_by) ?? null) : null,
+        createdAt: l.created_at,
+      })),
+    );
     setLoading(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const filtered = rows.filter((r) => {
     if (!search) return true;
@@ -80,12 +91,19 @@ function LogsPage() {
 
       <div>
         <Label className="text-xs">Buscar empresa</Label>
-        <Input className="max-w-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nombre…" />
+        <Input
+          className="max-w-sm"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Nombre…"
+        />
       </div>
 
       <div className="rounded-xl border border-border/50 overflow-hidden">
         {loading ? (
-          <div className="py-12 flex justify-center"><Loader2 className="size-6 animate-spin text-primary" /></div>
+          <div className="py-12 flex justify-center">
+            <Loader2 className="size-6 animate-spin text-primary" />
+          </div>
         ) : filtered.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">Sin registros</p>
         ) : (
@@ -110,7 +128,9 @@ function LogsPage() {
                       <span className={tone(r.newStatus)}>{r.newStatus}</span>
                     </div>
                   </td>
-                  <td className="p-3 text-xs text-muted-foreground hidden md:table-cell">{r.changedByEmail ?? "—"}</td>
+                  <td className="p-3 text-xs text-muted-foreground hidden md:table-cell">
+                    {r.changedByEmail ?? "—"}
+                  </td>
                 </tr>
               ))}
             </tbody>

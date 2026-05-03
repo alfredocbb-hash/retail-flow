@@ -35,7 +35,9 @@ function SalesPage() {
     setSales((data ?? []) as Sale[]);
   }, [company]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const exportXlsx = () => {
     const ws = XLSX.utils.json_to_sheet(
@@ -57,9 +59,14 @@ function SalesPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold">Historial de ventas</h1>
-          <p className="text-sm text-muted-foreground">{sales.length} ventas · Total {formatCurrency(total)}</p>
+          <p className="text-sm text-muted-foreground">
+            {sales.length} ventas · Total {formatCurrency(total)}
+          </p>
         </div>
-        <Button variant="outline" onClick={exportXlsx}><Download className="size-4 mr-2" />Exportar Excel</Button>
+        <Button variant="outline" onClick={exportXlsx}>
+          <Download className="size-4 mr-2" />
+          Exportar Excel
+        </Button>
       </div>
 
       <GlassCard className="p-0 overflow-hidden">
@@ -81,11 +88,17 @@ function SalesPage() {
                       {s.payment_method === "cash" ? "Efectivo" : "Débito"}
                     </span>
                   </td>
-                  <td className="px-4 py-2 text-right font-mono font-semibold">{formatCurrency(s.total)}</td>
+                  <td className="px-4 py-2 text-right font-mono font-semibold">
+                    {formatCurrency(s.total)}
+                  </td>
                 </tr>
               ))}
               {sales.length === 0 && (
-                <tr><td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">Sin ventas registradas</td></tr>
+                <tr>
+                  <td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">
+                    Sin ventas registradas
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>

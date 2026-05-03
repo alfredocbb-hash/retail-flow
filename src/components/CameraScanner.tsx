@@ -42,10 +42,12 @@ export function CameraScanner({ open, onClose, onDetected }: CameraScannerProps)
       cancelled = true;
       const s = scannerRef.current;
       if (s) {
-        s.stop().catch(() => {}).finally(() => {
-          s.clear();
-          scannerRef.current = null;
-        });
+        s.stop()
+          .catch(() => {})
+          .finally(() => {
+            s.clear();
+            scannerRef.current = null;
+          });
       }
     };
   }, [open, onDetected]);

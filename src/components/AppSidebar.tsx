@@ -1,7 +1,19 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard, ShoppingCart, Package, Receipt, Users, Settings,
-  LogOut, Store, Shield, Building2, UserCog, CreditCard, ChevronDown,
+  LayoutDashboard,
+  ShoppingCart,
+  Package,
+  Receipt,
+  Users,
+  Settings,
+  LogOut,
+  Store,
+  Shield,
+  Building2,
+  UserCog,
+  CreditCard,
+  ChevronDown,
+  MapPin,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
@@ -9,30 +21,46 @@ import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 
 type Role = "owner" | "cashier";
-interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; roles: readonly Role[] }
-interface NavGroup { id: string; label: string; items: NavItem[] }
+interface NavItem {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  roles: readonly Role[];
+}
+interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
 
 const groups: NavGroup[] = [
   {
-    id: "operacion", label: "Operación", items: [
+    id: "operacion",
+    label: "Operación",
+    items: [
       { to: "/app/pos", label: "Punto de Venta", icon: ShoppingCart, roles: ["owner", "cashier"] },
       { to: "/app/sales", label: "Ventas", icon: Receipt, roles: ["owner"] },
     ],
   },
   {
-    id: "catalogo", label: "Catálogo", items: [
+    id: "catalogo",
+    label: "Catálogo",
+    items: [
       { to: "/app/products", label: "Productos", icon: Package, roles: ["owner"] },
       { to: "/app/customers", label: "Clientes", icon: Users, roles: ["owner", "cashier"] },
     ],
   },
   {
-    id: "analisis", label: "Análisis", items: [
-      { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["owner"] },
-    ],
+    id: "analisis",
+    label: "Análisis",
+    items: [{ to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["owner"] }],
   },
   {
-    id: "admin", label: "Administración", items: [
+    id: "admin",
+    label: "Administración",
+    items: [
       { to: "/app/admin/company", label: "Mi empresa", icon: Building2, roles: ["owner"] },
+      { to: "/app/admin/branches", label: "Sucursales", icon: MapPin, roles: ["owner"] },
       { to: "/app/admin/team", label: "Equipo", icon: UserCog, roles: ["owner"] },
       { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, roles: ["owner"] },
       { to: "/app/settings", label: "Configuración", icon: Settings, roles: ["owner"] },
@@ -48,11 +76,14 @@ export function AppSidebar() {
   const allowed = (roles: readonly Role[]) =>
     (isOwner && roles.includes("owner")) || (isCashier && roles.includes("cashier"));
 
-  const visibleGroups = useMemo(() =>
-    groups.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.roles)) }))
-          .filter((g) => g.items.length > 0)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  , [isOwner, isCashier]);
+  const visibleGroups = useMemo(
+    () =>
+      groups
+        .map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.roles)) }))
+        .filter((g) => g.items.length > 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isOwner, isCashier],
+  );
 
   const initialOpen = useMemo(() => {
     const o: Record<string, boolean> = {};
@@ -60,7 +91,7 @@ export function AppSidebar() {
       o[g.id] = g.items.some((i) => location.pathname === i.to) || g.id === "operacion";
     });
     return o;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [open, setOpen] = useState<Record<string, boolean>>(initialOpen);
 
@@ -80,7 +111,9 @@ export function AppSidebar() {
           </div>
           <div className="min-w-0">
             <p className="font-semibold truncate">{company?.name ?? "Mi empresa"}</p>
-            <p className="text-xs text-muted-foreground truncate">{company?.plan_type?.toUpperCase() ?? "—"}</p>
+            <p className="text-xs text-muted-foreground truncate">
+              {company?.plan_type?.toUpperCase() ?? "—"}
+            </p>
           </div>
         </div>
       </div>
@@ -109,7 +142,9 @@ export function AppSidebar() {
                 className="w-full flex items-center justify-between px-3 py-1 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
               >
                 <span>{g.label}</span>
-                <ChevronDown className={cn("size-3 transition-transform", isOpen ? "" : "-rotate-90")} />
+                <ChevronDown
+                  className={cn("size-3 transition-transform", isOpen ? "" : "-rotate-90")}
+                />
               </button>
               {isOpen && (
                 <div className="mt-1 space-y-0.5">
@@ -122,7 +157,9 @@ export function AppSidebar() {
                         to={item.to}
                         className={cn(
                           "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
-                          active ? "bg-sidebar-accent text-primary font-medium" : "hover:bg-sidebar-accent",
+                          active
+                            ? "bg-sidebar-accent text-primary font-medium"
+                            : "hover:bg-sidebar-accent",
                         )}
                       >
                         <Icon className="size-4" />
@@ -141,7 +178,12 @@ export function AppSidebar() {
         <div className="px-3 py-2 mb-2">
           <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
         </div>
-        <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={handleSignOut}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start gap-2"
+          onClick={handleSignOut}
+        >
           <LogOut className="size-4" /> Cerrar sesión
         </Button>
       </div>

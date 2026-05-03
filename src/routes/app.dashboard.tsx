@@ -40,7 +40,9 @@ function Dashboard() {
   const [todaySales, setTodaySales] = useState(0);
   const [todayCount, setTodayCount] = useState(0);
   const [todayMargin, setTodayMargin] = useState(0);
-  const [criticalStock, setCriticalStock] = useState<{ id: string; name: string; stock: number; min_stock: number }[]>([]);
+  const [criticalStock, setCriticalStock] = useState<
+    { id: string; name: string; stock: number; min_stock: number }[]
+  >([]);
   const [series, setSeries] = useState<{ date: string; total: number }[]>([]);
   const [topProducts, setTopProducts] = useState<{ name: string; qty: number }[]>([]);
   const [paymentDist, setPaymentDist] = useState<{ name: string; value: number }[]>([]);
@@ -82,8 +84,15 @@ function Dashboard() {
 
       // payment distribution
       const pay = new Map<string, number>();
-      todayList.forEach((s) => pay.set(s.payment_method, (pay.get(s.payment_method) ?? 0) + Number(s.total)));
-      setPaymentDist(Array.from(pay, ([name, value]) => ({ name: name === "cash" ? "Efectivo" : "Débito", value })));
+      todayList.forEach((s) =>
+        pay.set(s.payment_method, (pay.get(s.payment_method) ?? 0) + Number(s.total)),
+      );
+      setPaymentDist(
+        Array.from(pay, ([name, value]) => ({
+          name: name === "cash" ? "Efectivo" : "Débito",
+          value,
+        })),
+      );
 
       // today margin + top products via sale_items
       const { data: itemsData } = await supabase
@@ -98,7 +107,9 @@ function Dashboard() {
       setTodayMargin(margin);
 
       const topMap = new Map<string, number>();
-      items.forEach((i) => topMap.set(i.product_name, (topMap.get(i.product_name) ?? 0) + Number(i.qty)));
+      items.forEach((i) =>
+        topMap.set(i.product_name, (topMap.get(i.product_name) ?? 0) + Number(i.qty)),
+      );
       const top = Array.from(topMap, ([name, qty]) => ({ name, qty }))
         .sort((a, b) => b.qty - a.qty)
         .slice(0, 5);
@@ -128,10 +139,30 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <KPI icon={DollarSign} label="Ventas hoy" value={formatCurrency(todaySales)} color="text-primary" />
-        <KPI icon={ShoppingBag} label="Tickets hoy" value={formatNumber(todayCount)} color="text-accent" />
-        <KPI icon={TrendingUp} label="Margen hoy" value={formatCurrency(todayMargin)} color="text-success" />
-        <KPI icon={AlertTriangle} label="Stock crítico" value={formatNumber(criticalStock.length)} color="text-warning" />
+        <KPI
+          icon={DollarSign}
+          label="Ventas hoy"
+          value={formatCurrency(todaySales)}
+          color="text-primary"
+        />
+        <KPI
+          icon={ShoppingBag}
+          label="Tickets hoy"
+          value={formatNumber(todayCount)}
+          color="text-accent"
+        />
+        <KPI
+          icon={TrendingUp}
+          label="Margen hoy"
+          value={formatCurrency(todayMargin)}
+          color="text-success"
+        />
+        <KPI
+          icon={AlertTriangle}
+          label="Stock crítico"
+          value={formatNumber(criticalStock.length)}
+          color="text-warning"
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -143,10 +174,20 @@ function Dashboard() {
               <XAxis dataKey="date" stroke="oklch(0.68 0.02 250)" fontSize={11} />
               <YAxis stroke="oklch(0.68 0.02 250)" fontSize={11} />
               <Tooltip
-                contentStyle={{ background: "oklch(0.18 0.03 260)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 8 }}
+                contentStyle={{
+                  background: "oklch(0.18 0.03 260)",
+                  border: "1px solid oklch(1 0 0 / 10%)",
+                  borderRadius: 8,
+                }}
                 formatter={(v: number) => formatCurrency(v)}
               />
-              <Line type="monotone" dataKey="total" stroke="oklch(0.82 0.15 210)" strokeWidth={2} dot={false} />
+              <Line
+                type="monotone"
+                dataKey="total"
+                stroke="oklch(0.82 0.15 210)"
+                strokeWidth={2}
+                dot={false}
+              />
             </LineChart>
           </ResponsiveContainer>
         </GlassCard>
@@ -155,13 +196,31 @@ function Dashboard() {
           <h3 className="font-semibold mb-3">Métodos de pago (hoy)</h3>
           <ResponsiveContainer width="100%" height="90%">
             <PieChart>
-              <Pie data={paymentDist} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80}>
-                {paymentDist.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+              <Pie
+                data={paymentDist}
+                dataKey="value"
+                nameKey="name"
+                innerRadius={50}
+                outerRadius={80}
+              >
+                {paymentDist.map((_, i) => (
+                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                ))}
               </Pie>
-              <Tooltip formatter={(v: number) => formatCurrency(v)} contentStyle={{ background: "oklch(0.18 0.03 260)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 8 }} />
+              <Tooltip
+                formatter={(v: number) => formatCurrency(v)}
+                contentStyle={{
+                  background: "oklch(0.18 0.03 260)",
+                  border: "1px solid oklch(1 0 0 / 10%)",
+                  borderRadius: 8,
+                }}
+              />
             </PieChart>
           </ResponsiveContainer>
-          <p className="text-center text-sm text-muted-foreground">Ticket promedio: <span className="text-foreground font-mono">{formatCurrency(ticket)}</span></p>
+          <p className="text-center text-sm text-muted-foreground">
+            Ticket promedio:{" "}
+            <span className="text-foreground font-mono">{formatCurrency(ticket)}</span>
+          </p>
         </GlassCard>
       </div>
 
@@ -172,8 +231,20 @@ function Dashboard() {
             <BarChart data={topProducts} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="oklch(1 0 0 / 8%)" />
               <XAxis type="number" stroke="oklch(0.68 0.02 250)" fontSize={11} />
-              <YAxis type="category" dataKey="name" stroke="oklch(0.68 0.02 250)" fontSize={11} width={120} />
-              <Tooltip contentStyle={{ background: "oklch(0.18 0.03 260)", border: "1px solid oklch(1 0 0 / 10%)", borderRadius: 8 }} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                stroke="oklch(0.68 0.02 250)"
+                fontSize={11}
+                width={120}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "oklch(0.18 0.03 260)",
+                  border: "1px solid oklch(1 0 0 / 10%)",
+                  borderRadius: 8,
+                }}
+              />
               <Bar dataKey="qty" fill="oklch(0.78 0.2 155)" radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -188,9 +259,14 @@ function Dashboard() {
           ) : (
             <ul className="space-y-2 max-h-64 overflow-auto">
               {criticalStock.map((p) => (
-                <li key={p.id} className="flex justify-between items-center text-sm border-b border-border pb-2">
+                <li
+                  key={p.id}
+                  className="flex justify-between items-center text-sm border-b border-border pb-2"
+                >
                   <span>{p.name}</span>
-                  <span className="font-mono text-warning">{formatNumber(p.stock, 2)} / min {formatNumber(p.min_stock, 0)}</span>
+                  <span className="font-mono text-warning">
+                    {formatNumber(p.stock, 2)} / min {formatNumber(p.min_stock, 0)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -201,7 +277,17 @@ function Dashboard() {
   );
 }
 
-function KPI({ icon: Icon, label, value, color }: { icon: React.ElementType; label: string; value: string; color: string }) {
+function KPI({
+  icon: Icon,
+  label,
+  value,
+  color,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: string;
+  color: string;
+}) {
   return (
     <GlassCard>
       <div className="flex items-center justify-between">

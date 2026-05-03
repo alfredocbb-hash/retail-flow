@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const InputSchema = z.object({
   userId: z.string().uuid(),
@@ -20,10 +21,9 @@ export const setUserTemporaryPassword = createServerFn({ method: "POST" })
     const { supabase, userId: callerId } = context;
 
     // Verificar que el caller es super admin (RLS-respecting check).
-    const { data: isSuper, error: roleError } = await supabase.rpc(
-      "is_super_admin",
-      { _user_id: callerId }
-    );
+    const { data: isSuper, error: roleError } = await supabase.rpc("is_super_admin", {
+      _user_id: callerId,
+    });
     if (roleError) {
       throw new Error("No se pudo verificar el rol del usuario.");
     }
@@ -31,11 +31,23 @@ export const setUserTemporaryPassword = createServerFn({ method: "POST" })
       throw new Error("Solo super admins pueden aplicar claves temporales.");
     }
 
-    // Aplicar la nueva contraseña con service role.
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(
-      data.userId,
-      { password: data.password }
-    );
+    const adminUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!adminUrl?.trim() || !serviceRoleKey?.trim()) {
+      throw new Error(
+        "Para cambiar claves desde el panel hace falta la clave «service_role» de Supabase en el entorno del servidor. " +
+          "Agregá en la raíz del proyecto un archivo .env (o .dev.vars si corrés con Cloudflare/Wrangler) con: SUPABASE_SERVICE_ROLE_KEY=… " +
+          "y SUPABASE_URL (o repetí la misma URL que en VITE_SUPABASE_URL). " +
+          "La service_role está en Supabase → Project Settings → API (no uses el prefijo VITE_). Reiniciá el servidor después de guardar.",
+      );
+    }
+
+    const admin = createClient<Database>(adminUrl.trim(), serviceRoleKey.trim(), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error } = await admin.auth.admin.updateUserById(data.userId, {
+      password: data.password,
+    });
     if (error) {
       throw new Error(error.message);
     }

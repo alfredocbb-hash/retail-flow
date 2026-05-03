@@ -1,0 +1,7 @@
+# Plantilla para desarrollo con Cloudflare / Wrangler.
+# Copiá este archivo a .dev.vars en la misma carpeta que package.json y completá los valores.
+# .dev.vars está en .gitignore y no se sube al repositorio.
+
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=eyJ...anon_o_publishable...
+SUPABASE_SERVICE_ROLE_KEY=eyJ...service_role...

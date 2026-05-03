@@ -29,14 +29,20 @@ function SubscriptionPage() {
 
   useEffect(() => {
     if (!company) return;
-    supabase.from("subscription_logs")
+    supabase
+      .from("subscription_logs")
       .select("id, old_status, new_status, created_at")
       .eq("company_id", company.id)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
-        setLogs((data ?? []).map((l) => ({
-          id: l.id, oldStatus: l.old_status, newStatus: l.new_status, createdAt: l.created_at,
-        })));
+        setLogs(
+          (data ?? []).map((l) => ({
+            id: l.id,
+            oldStatus: l.old_status,
+            newStatus: l.new_status,
+            createdAt: l.created_at,
+          })),
+        );
         setLoadingLogs(false);
       });
   }, [company]);
@@ -76,8 +82,14 @@ function SubscriptionPage() {
       {company.subscription_status === "trial" && trialDays !== null && (
         <GlassCard>
           <p className="text-sm">
-            Trial vence el <span className="font-semibold">{formatDate(company.trial_ends_at!)}</span>
-            {trialDays > 0 && <span className="text-muted-foreground"> · {trialDays} día{trialDays === 1 ? "" : "s"} restantes</span>}
+            Trial vence el{" "}
+            <span className="font-semibold">{formatDate(company.trial_ends_at!)}</span>
+            {trialDays > 0 && (
+              <span className="text-muted-foreground">
+                {" "}
+                · {trialDays} día{trialDays === 1 ? "" : "s"} restantes
+              </span>
+            )}
           </p>
         </GlassCard>
       )}
@@ -85,13 +97,18 @@ function SubscriptionPage() {
       <GlassCard>
         <h2 className="font-semibold mb-3">Historial</h2>
         {loadingLogs ? (
-          <div className="py-6 flex justify-center"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
+          <div className="py-6 flex justify-center">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          </div>
         ) : logs.length === 0 ? (
           <p className="text-sm text-muted-foreground py-4">Sin cambios registrados</p>
         ) : (
           <div className="space-y-1">
             {logs.map((l) => (
-              <div key={l.id} className="flex items-center justify-between p-2 text-sm rounded-md hover:bg-muted/20">
+              <div
+                key={l.id}
+                className="flex items-center justify-between p-2 text-sm rounded-md hover:bg-muted/20"
+              >
                 <div className="flex items-center gap-2 font-mono text-xs">
                   <span className={tone(l.oldStatus ?? "")}>{l.oldStatus ?? "—"}</span>
                   <ArrowRight className="size-3" />

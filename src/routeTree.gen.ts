@@ -29,6 +29,7 @@ import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as AppAdminTeamRouteImport } from './routes/app.admin.team'
 import { Route as AppAdminSubscriptionRouteImport } from './routes/app.admin.subscription'
 import { Route as AppAdminCompanyRouteImport } from './routes/app.admin.company'
+import { Route as AppAdminBranchesRouteImport } from './routes/app.admin.branches'
 
 const SuspendedRoute = SuspendedRouteImport.update({
   id: '/suspended',
@@ -130,6 +131,11 @@ const AppAdminCompanyRoute = AppAdminCompanyRouteImport.update({
   path: '/admin/company',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminBranchesRoute = AppAdminBranchesRouteImport.update({
+  id: '/admin/branches',
+  path: '/admin/branches',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
+  '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
+  '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
@@ -194,6 +202,7 @@ export interface FileRoutesById {
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
+  '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
@@ -218,6 +227,7 @@ export interface FileRouteTypes {
     | '/super-admin/dashboard'
     | '/super-admin/logs'
     | '/super-admin/users'
+    | '/app/admin/branches'
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/super-admin/dashboard'
     | '/super-admin/logs'
     | '/super-admin/users'
+    | '/app/admin/branches'
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
@@ -262,6 +273,7 @@ export interface FileRouteTypes {
     | '/super-admin/dashboard'
     | '/super-admin/logs'
     | '/super-admin/users'
+    | '/app/admin/branches'
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
@@ -419,6 +431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminCompanyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/admin/branches': {
+      id: '/app/admin/branches'
+      path: '/admin/branches'
+      fullPath: '/app/admin/branches'
+      preLoaderRoute: typeof AppAdminBranchesRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -429,6 +448,7 @@ interface AppRouteChildren {
   AppProductsRoute: typeof AppProductsRoute
   AppSalesRoute: typeof AppSalesRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppAdminBranchesRoute: typeof AppAdminBranchesRoute
   AppAdminCompanyRoute: typeof AppAdminCompanyRoute
   AppAdminSubscriptionRoute: typeof AppAdminSubscriptionRoute
   AppAdminTeamRoute: typeof AppAdminTeamRoute
@@ -441,6 +461,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsRoute: AppProductsRoute,
   AppSalesRoute: AppSalesRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppAdminBranchesRoute: AppAdminBranchesRoute,
   AppAdminCompanyRoute: AppAdminCompanyRoute,
   AppAdminSubscriptionRoute: AppAdminSubscriptionRoute,
   AppAdminTeamRoute: AppAdminTeamRoute,

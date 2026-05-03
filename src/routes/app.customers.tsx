@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/GlassCard";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Plus, Edit } from "lucide-react";
 import { toast } from "sonner";
 
@@ -32,11 +38,16 @@ function CustomersPage() {
   const load = useCallback(async () => {
     if (!company) return;
     const { data } = await supabase
-      .from("customers").select("*").eq("company_id", company.id).order("name");
+      .from("customers")
+      .select("*")
+      .eq("company_id", company.id)
+      .order("name");
     setItems((data ?? []) as Customer[]);
   }, [company]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const save = async () => {
     if (!company) return;
@@ -50,17 +61,31 @@ function CustomersPage() {
     const { error } = form.id
       ? await supabase.from("customers").update(payload).eq("id", form.id)
       : await supabase.from("customers").insert(payload);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Cliente guardado");
-    setOpen(false); load();
+    setOpen(false);
+    load();
   };
 
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div><h1 className="text-2xl font-bold">Clientes</h1>
-        <p className="text-sm text-muted-foreground">{items.length} registrados</p></div>
-        <Button onClick={() => { setForm(empty); setOpen(true); }}><Plus className="size-4 mr-2" />Nuevo</Button>
+        <div>
+          <h1 className="text-2xl font-bold">Clientes</h1>
+          <p className="text-sm text-muted-foreground">{items.length} registrados</p>
+        </div>
+        <Button
+          onClick={() => {
+            setForm(empty);
+            setOpen(true);
+          }}
+        >
+          <Plus className="size-4 mr-2" />
+          Nuevo
+        </Button>
       </div>
       <GlassCard className="p-0 overflow-hidden">
         <table className="w-full text-sm">
@@ -81,14 +106,30 @@ function CustomersPage() {
                 <td className="px-4 py-2">{c.phone}</td>
                 <td className="px-4 py-2 text-muted-foreground">{c.email}</td>
                 <td className="px-4 py-2 text-right">
-                  <Button size="icon" variant="ghost" onClick={() => { setForm({ ...c, document: c.document ?? "", phone: c.phone ?? "", email: c.email ?? "" }); setOpen(true); }}>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => {
+                      setForm({
+                        ...c,
+                        document: c.document ?? "",
+                        phone: c.phone ?? "",
+                        email: c.email ?? "",
+                      });
+                      setOpen(true);
+                    }}
+                  >
                     <Edit className="size-4" />
                   </Button>
                 </td>
               </tr>
             ))}
             {items.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">Sin clientes</td></tr>
+              <tr>
+                <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                  Sin clientes
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
@@ -96,16 +137,47 @@ function CustomersPage() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{form.id ? "Editar cliente" : "Nuevo cliente"}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>{form.id ? "Editar cliente" : "Nuevo cliente"}</DialogTitle>
+          </DialogHeader>
           <div className="space-y-3">
-            <div><Label>Nombre *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-            <div><Label>Documento</Label><Input value={form.document} onChange={(e) => setForm({ ...form, document: e.target.value })} /></div>
-            <div><Label>Teléfono</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-            <div><Label>Email</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+            <div>
+              <Label>Nombre *</Label>
+              <Input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Documento</Label>
+              <Input
+                value={form.document}
+                onChange={(e) => setForm({ ...form, document: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Teléfono</Label>
+              <Input
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Email</Label>
+              <Input
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={save} disabled={!form.name}>Guardar</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={save} disabled={!form.name}>
+              Guardar
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

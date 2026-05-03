@@ -15,8 +15,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Trash2, Search, KeyRound, Copy, Eye, EyeOff, RefreshCw, Pencil, UserX, Mail } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Loader2,
+  Trash2,
+  Search,
+  KeyRound,
+  Copy,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Pencil,
+  UserX,
+  Mail,
+} from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
 
@@ -67,35 +85,50 @@ function UsersPage() {
       if (error) throw error;
 
       const userIds = Array.from(new Set((roles ?? []).map((r) => r.user_id)));
-      const companyIds = Array.from(new Set((roles ?? []).map((r) => r.company_id).filter(Boolean) as string[]));
+      const companyIds = Array.from(
+        new Set((roles ?? []).map((r) => r.company_id).filter(Boolean) as string[]),
+      );
 
       const profilesMap = new Map<string, string | null>();
       const emailsMap = new Map<string, string | null>();
       const companiesMap = new Map<string, string>();
 
       if (userIds.length) {
-        const { data: profs } = await supabase.from("profiles").select("id, full_name").in("id", userIds);
+        const { data: profs } = await supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", userIds);
         (profs ?? []).forEach((p) => profilesMap.set(p.id, p.full_name));
         const { data: emails } = await supabase.rpc("get_user_emails", { _user_ids: userIds });
-        (emails ?? []).forEach((e: { id: string; email: string | null }) => emailsMap.set(e.id, e.email));
+        (emails ?? []).forEach((e: { id: string; email: string | null }) =>
+          emailsMap.set(e.id, e.email),
+        );
       }
       if (companyIds.length) {
-        const { data: comps } = await supabase.from("companies").select("id, name").in("id", companyIds);
+        const { data: comps } = await supabase
+          .from("companies")
+          .select("id, name")
+          .in("id", companyIds);
         (comps ?? []).forEach((c) => companiesMap.set(c.id, c.name));
       }
-      const { data: allCompanies } = await supabase.from("companies").select("id, name").order("name");
+      const { data: allCompanies } = await supabase
+        .from("companies")
+        .select("id, name")
+        .order("name");
       setCompanies((allCompanies ?? []) as CompanyOpt[]);
 
-      setRows((roles ?? []).map((r) => ({
-        roleId: r.id,
-        userId: r.user_id,
-        role: r.role as Row["role"],
-        companyId: r.company_id,
-        companyName: r.company_id ? companiesMap.get(r.company_id) ?? null : null,
-        email: emailsMap.get(r.user_id) ?? null,
-        fullName: profilesMap.get(r.user_id) ?? null,
-        createdAt: r.created_at,
-      })));
+      setRows(
+        (roles ?? []).map((r) => ({
+          roleId: r.id,
+          userId: r.user_id,
+          role: r.role as Row["role"],
+          companyId: r.company_id,
+          companyName: r.company_id ? (companiesMap.get(r.company_id) ?? null) : null,
+          email: emailsMap.get(r.user_id) ?? null,
+          fullName: profilesMap.get(r.user_id) ?? null,
+          createdAt: r.created_at,
+        })),
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error");
     } finally {
@@ -103,18 +136,26 @@ function UsersPage() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const remove = async (roleId: string) => {
     const { error } = await supabase.from("user_roles").delete().eq("id", roleId);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Acceso removido");
     load();
   };
 
   const removeAllAccess = async (userId: string) => {
     const { error } = await supabase.from("user_roles").delete().eq("user_id", userId);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Todos los accesos del usuario fueron removidos");
     load();
   };
@@ -129,7 +170,8 @@ function UsersPage() {
     if (!editing) return;
     setSavingEdit(true);
     try {
-      const nextCompanyId = editRole === "super_admin" ? null : (editCompanyId === "none" ? null : editCompanyId);
+      const nextCompanyId =
+        editRole === "super_admin" ? null : editCompanyId === "none" ? null : editCompanyId;
       const { error } = await supabase
         .from("user_roles")
         .update({ role: editRole, company_id: nextCompanyId })
@@ -222,7 +264,11 @@ function UsersPage() {
     if (roleFilter !== "all" && r.role !== roleFilter) return false;
     if (search) {
       const s = search.toLowerCase();
-      return (r.email?.toLowerCase().includes(s) || r.fullName?.toLowerCase().includes(s) || r.companyName?.toLowerCase().includes(s));
+      return (
+        r.email?.toLowerCase().includes(s) ||
+        r.fullName?.toLowerCase().includes(s) ||
+        r.companyName?.toLowerCase().includes(s)
+      );
     }
     return true;
   });
@@ -241,13 +287,20 @@ function UsersPage() {
           <Label className="text-xs">Buscar</Label>
           <div className="relative">
             <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Email, nombre o empresa…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input
+              className="pl-9"
+              placeholder="Email, nombre o empresa…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
         </div>
         <div>
           <Label className="text-xs">Rol</Label>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos</SelectItem>
               <SelectItem value="super_admin">Super Admin</SelectItem>
@@ -260,7 +313,9 @@ function UsersPage() {
 
       <div className="rounded-xl border border-border/50 overflow-hidden">
         {loading ? (
-          <div className="py-12 flex justify-center"><Loader2 className="size-6 animate-spin text-primary" /></div>
+          <div className="py-12 flex justify-center">
+            <Loader2 className="size-6 animate-spin text-primary" />
+          </div>
         ) : filtered.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">Sin resultados</p>
         ) : (
@@ -279,19 +334,36 @@ function UsersPage() {
                 <tr key={r.roleId} className="border-t border-border/30 hover:bg-muted/20">
                   <td className="p-3">
                     <p className="font-medium">{r.fullName ?? "—"}</p>
-                    <p className="text-xs text-muted-foreground">{r.email ?? r.userId.slice(0, 8)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {r.email ?? r.userId.slice(0, 8)}
+                    </p>
                   </td>
                   <td className="p-3 text-muted-foreground">{r.companyName ?? "—"}</td>
                   <td className="p-3">
-                    <span className={`text-xs font-mono px-2 py-0.5 rounded ${
-                      r.role === "super_admin" ? "bg-destructive/10 text-destructive" :
-                      r.role === "owner" ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"
-                    }`}>{r.role}</span>
+                    <span
+                      className={`text-xs font-mono px-2 py-0.5 rounded ${
+                        r.role === "super_admin"
+                          ? "bg-destructive/10 text-destructive"
+                          : r.role === "owner"
+                            ? "bg-primary/10 text-primary"
+                            : "bg-accent/10 text-accent"
+                      }`}
+                    >
+                      {r.role}
+                    </span>
                   </td>
-                  <td className="p-3 text-xs text-muted-foreground hidden md:table-cell">{formatDate(r.createdAt)}</td>
+                  <td className="p-3 text-xs text-muted-foreground hidden md:table-cell">
+                    {formatDate(r.createdAt)}
+                  </td>
                   <td className="p-3">
                     <div className="flex justify-end gap-1">
-                      <Button size="icon" variant="ghost" onClick={() => openEdit(r)} aria-label="Editar acceso" title="Editar acceso">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => openEdit(r)}
+                        aria-label="Editar acceso"
+                        title="Editar acceso"
+                      >
                         <Pencil className="size-4" />
                       </Button>
                       <Button
@@ -303,13 +375,31 @@ function UsersPage() {
                       >
                         <KeyRound className="size-4 text-primary" />
                       </Button>
-                      <Button size="icon" variant="ghost" onClick={() => sendPasswordReset(r.email)} aria-label="Restablecer por email" title="Email restablecimiento">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => sendPasswordReset(r.email)}
+                        aria-label="Restablecer por email"
+                        title="Email restablecimiento"
+                      >
                         <Mail className="size-4" />
                       </Button>
-                      <Button size="icon" variant="ghost" onClick={() => removeAllAccess(r.userId)} aria-label="Remover todo acceso" title="Quitar todos los roles">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => removeAllAccess(r.userId)}
+                        aria-label="Remover todo acceso"
+                        title="Quitar todos los roles"
+                      >
                         <UserX className="size-4 text-destructive" />
                       </Button>
-                      <Button size="icon" variant="ghost" onClick={() => remove(r.roleId)} aria-label="Quitar acceso" title="Quitar este rol">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => remove(r.roleId)}
+                        aria-label="Quitar acceso"
+                        title="Quitar este rol"
+                      >
                         <Trash2 className="size-4 text-destructive" />
                       </Button>
                     </div>
@@ -330,7 +420,9 @@ function UsersPage() {
             <div>
               <Label className="text-xs">Rol</Label>
               <Select value={editRole} onValueChange={(v) => setEditRole(v as Row["role"])}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="super_admin">Super Admin</SelectItem>
                   <SelectItem value="owner">Owner</SelectItem>
@@ -345,18 +437,24 @@ function UsersPage() {
                 onValueChange={setEditCompanyId}
                 disabled={editRole === "super_admin"}
               >
-                <SelectTrigger><SelectValue placeholder="Seleccionar empresa" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="Seleccionar empresa" />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Sin empresa</SelectItem>
                   {companies.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>
+              Cancelar
+            </Button>
             <Button onClick={saveEdit} disabled={savingEdit}>
               {savingEdit ? <Loader2 className="size-4 animate-spin" /> : "Guardar"}
             </Button>
@@ -364,12 +462,18 @@ function UsersPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={pwTarget !== null} onOpenChange={(open) => { if (!open) closePwDialog(); }}>
+      <Dialog
+        open={pwTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) closePwDialog();
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Aplicar clave temporal</DialogTitle>
             <DialogDescription>
-              Asigná una contraseña nueva al usuario. Compartila por un canal seguro y pedile que la cambie en su próximo login.
+              Asigná una contraseña nueva al usuario. Compartila por un canal seguro y pedile que la
+              cambie en su próximo login.
             </DialogDescription>
           </DialogHeader>
 
@@ -381,7 +485,9 @@ function UsersPage() {
             </div>
 
             <div>
-              <Label htmlFor="temp-pw" className="text-xs">Nueva clave (mín. 8 caracteres)</Label>
+              <Label htmlFor="temp-pw" className="text-xs">
+                Nueva clave (mín. 8 caracteres)
+              </Label>
               <div className="flex gap-2 mt-1">
                 <div className="relative flex-1">
                   <Input
@@ -403,7 +509,15 @@ function UsersPage() {
                     {pwShow ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
-                <Button type="button" variant="outline" size="icon" onClick={generatePassword} disabled={pwSubmitting} aria-label="Generar clave" title="Generar clave aleatoria">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={generatePassword}
+                  disabled={pwSubmitting}
+                  aria-label="Generar clave"
+                  title="Generar clave aleatoria"
+                >
                   <RefreshCw className="size-4" />
                 </Button>
                 <Button
@@ -430,7 +544,9 @@ function UsersPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={closePwDialog} disabled={pwSubmitting}>Cancelar</Button>
+            <Button variant="outline" onClick={closePwDialog} disabled={pwSubmitting}>
+              Cancelar
+            </Button>
             <Button onClick={applyTempPassword} disabled={pwSubmitting || pwValue.length < 8}>
               {pwSubmitting ? <Loader2 className="size-4 animate-spin" /> : "Aplicar clave"}
             </Button>

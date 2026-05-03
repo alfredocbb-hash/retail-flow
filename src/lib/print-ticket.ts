@@ -33,9 +33,7 @@ export interface TicketData {
 
 export function buildTicketHtml(t: TicketData): string {
   const change =
-    t.paymentMethod === "cash" && t.amountReceived
-      ? Math.max(0, t.amountReceived - t.total)
-      : 0;
+    t.paymentMethod === "cash" && t.amountReceived ? Math.max(0, t.amountReceived - t.total) : 0;
 
   const itemsRows = t.items
     .map(
@@ -92,20 +90,32 @@ export function buildTicketHtml(t: TicketData): string {
   <table>
     <tr><td>TOTAL</td><td class="right total">${formatCurrency(t.total)}</td></tr>
     <tr><td>Pago</td><td class="right">${t.paymentMethod === "cash" ? "Efectivo" : "Débito"}</td></tr>
-    ${t.paymentMethod === "cash" && t.amountReceived ? `
+    ${
+      t.paymentMethod === "cash" && t.amountReceived
+        ? `
       <tr><td>Recibido</td><td class="right">${formatCurrency(t.amountReceived)}</td></tr>
-      <tr><td>Vuelto</td><td class="right">${formatCurrency(change)}</td></tr>` : ""}
+      <tr><td>Vuelto</td><td class="right">${formatCurrency(change)}</td></tr>`
+        : ""
+    }
   </table>
-  ${t.cae ? `
+  ${
+    t.cae
+      ? `
     <hr/>
     <div class="muted center">
       CAE: ${escapeHtml(t.cae)}<br/>
       Vto: ${t.caeVencimiento ?? ""}
-    </div>` : ""}
-  ${t.qrFiscal ? `
+    </div>`
+      : ""
+  }
+  ${
+    t.qrFiscal
+      ? `
     <div class="qr">
       <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(t.qrFiscal)}" alt="QR fiscal"/>
-    </div>` : ""}
+    </div>`
+      : ""
+  }
   <hr/>
   <div class="center muted">¡Gracias por su compra!</div>
   <div class="noprint">
@@ -116,8 +126,9 @@ export function buildTicketHtml(t: TicketData): string {
 }
 
 function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
   );
 }
 

@@ -25,7 +25,10 @@ export function SuperAdminMobileNav() {
       <div className="grid grid-cols-6">
         {items.map((item) => {
           const Icon = item.icon;
-          const active = item.to === "/register" ? loc.pathname === "/register" : loc.pathname.startsWith(item.to);
+          const active =
+            item.to === "/register"
+              ? loc.pathname === "/register"
+              : loc.pathname.startsWith(item.to);
           return (
             <Link
               key={item.to}

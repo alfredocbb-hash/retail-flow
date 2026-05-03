@@ -32,7 +32,10 @@ function SettingsPage() {
       .from("companies")
       .update({ name, contact_email: contactEmail || null, logo_url: logoUrl || null })
       .eq("id", company.id);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Configuración guardada");
     await refresh();
   };
@@ -44,12 +47,37 @@ function SettingsPage() {
         <p className="text-sm text-muted-foreground">Datos de tu empresa</p>
       </div>
       <GlassCard className="space-y-4">
-        <div><Label>Nombre de la empresa</Label><Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1" /></div>
-        <div><Label>Email de contacto</Label><Input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className="mt-1" /></div>
-        <div><Label>URL del logo</Label><Input value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://…" className="mt-1" /></div>
+        <div>
+          <Label>Nombre de la empresa</Label>
+          <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1" />
+        </div>
+        <div>
+          <Label>Email de contacto</Label>
+          <Input
+            type="email"
+            value={contactEmail}
+            onChange={(e) => setContactEmail(e.target.value)}
+            className="mt-1"
+          />
+        </div>
+        <div>
+          <Label>URL del logo</Label>
+          <Input
+            value={logoUrl}
+            onChange={(e) => setLogoUrl(e.target.value)}
+            placeholder="https://…"
+            className="mt-1"
+          />
+        </div>
         <div className="text-xs text-muted-foreground space-y-1">
-          <p>Plan actual: <span className="text-foreground font-mono">{company?.plan_type?.toUpperCase()}</span></p>
-          <p>Estado: <span className="text-foreground font-mono">{company?.subscription_status}</span></p>
+          <p>
+            Plan actual:{" "}
+            <span className="text-foreground font-mono">{company?.plan_type?.toUpperCase()}</span>
+          </p>
+          <p>
+            Estado:{" "}
+            <span className="text-foreground font-mono">{company?.subscription_status}</span>
+          </p>
         </div>
         <Button onClick={save}>Guardar cambios</Button>
       </GlassCard>

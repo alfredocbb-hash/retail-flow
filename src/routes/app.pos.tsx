@@ -11,7 +11,13 @@ import { Trash2, Plus, Minus, Receipt, X, Camera } from "lucide-react";
 import { CameraScanner } from "@/components/CameraScanner";
 import { printTicket } from "@/lib/print-ticket";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -62,17 +68,14 @@ function POSPage() {
 
   const total = cart.reduce((a, c) => a + c.product.sale_price * c.qty, 0);
 
-  const addProduct = useCallback(
-    (p: Product) => {
-      setCart((prev) => {
-        const ex = prev.find((c) => c.product.id === p.id);
-        if (ex) return prev.map((c) => (c.product.id === p.id ? { ...c, qty: c.qty + 1 } : c));
-        return [...prev, { product: p, qty: 1 }];
-      });
-      setDrawer(p);
-    },
-    [],
-  );
+  const addProduct = useCallback((p: Product) => {
+    setCart((prev) => {
+      const ex = prev.find((c) => c.product.id === p.id);
+      if (ex) return prev.map((c) => (c.product.id === p.id ? { ...c, qty: c.qty + 1 } : c));
+      return [...prev, { product: p, qty: 1 }];
+    });
+    setDrawer(p);
+  }, []);
 
   const lookupAndAdd = useCallback(
     async (code: string) => {
@@ -238,7 +241,12 @@ function POSPage() {
           autoFocus
           onBlur={focusInput}
         />
-        <Button type="button" variant="outline" className="h-12 gap-2" onClick={() => setScannerOpen(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 gap-2"
+          onClick={() => setScannerOpen(true)}
+        >
           <Camera className="size-5" /> Cámara
         </Button>
       </form>
@@ -270,7 +278,12 @@ function POSPage() {
                       <td className="px-4 py-2">{c.product.name}</td>
                       <td className="px-2 py-2">
                         <div className="flex items-center justify-center gap-1">
-                          <Button size="icon" variant="ghost" className="size-7" onClick={() => updateQty(c.product.id, -1)}>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-7"
+                            onClick={() => updateQty(c.product.id, -1)}
+                          >
                             <Minus className="size-3" />
                           </Button>
                           <Input
@@ -278,15 +291,29 @@ function POSPage() {
                             onChange={(e) => setQty(c.product.id, Number(e.target.value) || 0)}
                             className="w-14 h-7 text-center font-mono"
                           />
-                          <Button size="icon" variant="ghost" className="size-7" onClick={() => updateQty(c.product.id, 1)}>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-7"
+                            onClick={() => updateQty(c.product.id, 1)}
+                          >
                             <Plus className="size-3" />
                           </Button>
                         </div>
                       </td>
-                      <td className="px-2 py-2 text-right font-mono">{formatCurrency(c.product.sale_price)}</td>
-                      <td className="px-2 py-2 text-right font-mono font-semibold">{formatCurrency(c.product.sale_price * c.qty)}</td>
+                      <td className="px-2 py-2 text-right font-mono">
+                        {formatCurrency(c.product.sale_price)}
+                      </td>
+                      <td className="px-2 py-2 text-right font-mono font-semibold">
+                        {formatCurrency(c.product.sale_price * c.qty)}
+                      </td>
                       <td className="px-2 py-2">
-                        <Button size="icon" variant="ghost" className="size-7 text-destructive" onClick={() => removeItem(c.product.id)}>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="size-7 text-destructive"
+                          onClick={() => removeItem(c.product.id)}
+                        >
                           <Trash2 className="size-3" />
                         </Button>
                       </td>
@@ -301,7 +328,9 @@ function POSPage() {
         <div className="w-72 flex flex-col gap-3">
           <GlassCard className="text-center">
             <p className="text-xs text-muted-foreground uppercase">Total</p>
-            <p className="text-4xl font-bold font-mono text-gradient mt-1">{formatCurrency(total)}</p>
+            <p className="text-4xl font-bold font-mono text-gradient mt-1">
+              {formatCurrency(total)}
+            </p>
           </GlassCard>
           <Button
             size="lg"
@@ -326,11 +355,17 @@ function POSPage() {
           {drawer && (
             <div className="mt-4 space-y-3">
               {drawer.image_url && (
-                <img src={drawer.image_url} alt={drawer.name} className="w-full rounded-lg aspect-square object-cover" />
+                <img
+                  src={drawer.image_url}
+                  alt={drawer.name}
+                  className="w-full rounded-lg aspect-square object-cover"
+                />
               )}
               <div>
                 <p className="text-lg font-semibold">{drawer.name}</p>
-                <p className="text-xs text-muted-foreground font-mono">{drawer.barcode ?? drawer.sku}</p>
+                <p className="text-xs text-muted-foreground font-mono">
+                  {drawer.barcode ?? drawer.sku}
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div className="glass rounded-lg p-3">
@@ -342,7 +377,13 @@ function POSPage() {
                   <p className="font-mono font-semibold">{drawer.stock}</p>
                 </div>
               </div>
-              <Button className="w-full" onClick={() => { setDrawer(null); focusInput(); }}>
+              <Button
+                className="w-full"
+                onClick={() => {
+                  setDrawer(null);
+                  focusInput();
+                }}
+              >
                 Continuar
               </Button>
             </div>
@@ -363,8 +404,13 @@ function POSPage() {
             </div>
             <div>
               <Label>Método de pago</Label>
-              <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as "cash" | "debit")}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <Select
+                value={paymentMethod}
+                onValueChange={(v) => setPaymentMethod(v as "cash" | "debit")}
+              >
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="cash">Efectivo</SelectItem>
                   <SelectItem value="debit">Débito</SelectItem>
@@ -383,13 +429,18 @@ function POSPage() {
                   autoFocus
                 />
                 <p className="mt-2 text-sm">
-                  Vuelto: <span className="font-mono font-semibold text-success">{formatCurrency(change)}</span>
+                  Vuelto:{" "}
+                  <span className="font-mono font-semibold text-success">
+                    {formatCurrency(change)}
+                  </span>
                 </p>
               </div>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPayOpen(false)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setPayOpen(false)}>
+              Cancelar
+            </Button>
             <Button onClick={confirmSale}>Confirmar venta</Button>
           </DialogFooter>
         </DialogContent>
@@ -397,7 +448,10 @@ function POSPage() {
 
       <CameraScanner
         open={scannerOpen}
-        onClose={() => { setScannerOpen(false); focusInput(); }}
+        onClose={() => {
+          setScannerOpen(false);
+          focusInput();
+        }}
         onDetected={handleCameraDetected}
       />
     </div>

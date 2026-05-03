@@ -26,6 +26,7 @@ import { Route as AppProductsRouteImport } from './routes/app.products'
 import { Route as AppPosRouteImport } from './routes/app.pos'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
+import { Route as AppInventoryReceiveRouteImport } from './routes/app.inventory.receive'
 import { Route as AppAdminTeamRouteImport } from './routes/app.admin.team'
 import { Route as AppAdminSubscriptionRouteImport } from './routes/app.admin.subscription'
 import { Route as AppAdminCompanyRouteImport } from './routes/app.admin.company'
@@ -116,6 +117,11 @@ const AppCustomersRoute = AppCustomersRouteImport.update({
   path: '/customers',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInventoryReceiveRoute = AppInventoryReceiveRouteImport.update({
+  id: '/inventory/receive',
+  path: '/inventory/receive',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminTeamRoute = AppAdminTeamRouteImport.update({
   id: '/admin/team',
   path: '/admin/team',
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
+  '/app/inventory/receive': typeof AppInventoryReceiveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
+  '/app/inventory/receive': typeof AppInventoryReceiveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
+  '/app/inventory/receive': typeof AppInventoryReceiveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
+    | '/app/inventory/receive'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
+    | '/app/inventory/receive'
   id:
     | '__root__'
     | '/'
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
+    | '/app/inventory/receive'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -410,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/inventory/receive': {
+      id: '/app/inventory/receive'
+      path: '/inventory/receive'
+      fullPath: '/app/inventory/receive'
+      preLoaderRoute: typeof AppInventoryReceiveRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/admin/team': {
       id: '/app/admin/team'
       path: '/admin/team'
@@ -452,6 +471,7 @@ interface AppRouteChildren {
   AppAdminCompanyRoute: typeof AppAdminCompanyRoute
   AppAdminSubscriptionRoute: typeof AppAdminSubscriptionRoute
   AppAdminTeamRoute: typeof AppAdminTeamRoute
+  AppInventoryReceiveRoute: typeof AppInventoryReceiveRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -465,6 +485,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminCompanyRoute: AppAdminCompanyRoute,
   AppAdminSubscriptionRoute: AppAdminSubscriptionRoute,
   AppAdminTeamRoute: AppAdminTeamRoute,
+  AppInventoryReceiveRoute: AppInventoryReceiveRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

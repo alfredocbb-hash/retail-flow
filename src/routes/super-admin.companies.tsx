@@ -219,6 +219,8 @@ function CompaniesPage() {
                   c.subscription_status === "trial" ? "text-warning" : "text-destructive"
                 }`}>{c.subscription_status}</span>
               </div>
+              <Label className="text-xs">Usuarios</Label>
+              <span className="text-xs font-mono text-muted-foreground">Límite: {c.user_limit ?? 3}</span>
             </div>
           </GlassCard>
         ))}

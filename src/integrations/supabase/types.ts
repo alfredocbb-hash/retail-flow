@@ -456,6 +456,30 @@ export type Database = {
           },
         ]
       }
+      role_permissions: {
+        Row: {
+          enabled: boolean
+          id: string
+          module: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+        }
+        Insert: {
+          enabled?: boolean
+          id?: string
+          module: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          id?: string
+          module?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sale_items: {
         Row: {
           branch_id: string | null
@@ -845,6 +869,13 @@ export type Database = {
           email: string
           id: string
         }[]
+      }
+      has_module_access: {
+        Args: {
+          _module: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: boolean
       }
       has_role: {
         Args: {

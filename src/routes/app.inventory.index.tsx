@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/GlassCard";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Boxes, AlertTriangle, CalendarClock, DollarSign, History } from "lucide-react";
+import { Boxes, AlertTriangle, CalendarClock, DollarSign, History, Printer } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 
 export const Route = createFileRoute("/app/inventory/")({
@@ -90,14 +90,57 @@ function InventoryDashboard() {
     return <div className="p-6 text-muted-foreground">Elegí una sucursal en el menú.</div>;
   }
 
+  const printStock = () => {
+    const escapeHtml = (str: string) => str.replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+    const rowsHtml = filtered.map((p) => {
+      const lots = p.lots
+        .filter((l) => l.stock > 0)
+        .map((l) => `${l.expires_at ? `vto ${l.expires_at}: ` : ""}${l.stock}`)
+        .join(" / ");
+      const low = p.min_stock > 0 && p.stock <= p.min_stock;
+      return `<tr${low ? ' class="low"' : ""}>` +
+        `<td>${escapeHtml(p.name)}</td>` +
+        `<td>${escapeHtml(p.sku ?? "")}</td>` +
+        `<td>${escapeHtml(p.category ?? "")}</td>` +
+        `<td class="num">${p.stock}</td>` +
+        `<td class="num">${p.min_stock || ""}</td>` +
+        `<td class="muted">${escapeHtml(lots)}</td>` +
+        `<td class="count"></td><td class="count"></td></tr>`;
+    }).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"/>` +
+      `<title>Control de stock — ${escapeHtml(activeBranch!.name)}</title>` +
+      `<style>*{box-sizing:border-box}body{font:12px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#111;margin:24px}` +
+      `h1{font-size:18px;margin:0 0 4px}.meta{color:#555;font-size:11px;margin-bottom:12px}` +
+      `table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}` +
+      `th{background:#eee;font-size:11px;text-transform:uppercase}td.num{text-align:right;font-variant-numeric:tabular-nums}` +
+      `td.count{width:60px}td.muted{color:#666;font-size:11px}tr.low td{background:#fff4f4}` +
+      `.noprint{margin:14px 0;text-align:center}@media print{.noprint{display:none}}</style></head><body>` +
+      `<h1>Control de stock</h1><div class="meta">Sucursal: <strong>${escapeHtml(activeBranch!.name)}</strong> · ` +
+      `${new Date().toLocaleString()} · ${filtered.length} producto(s)` +
+      `${search ? ` · Filtro: "${escapeHtml(search)}"` : ""}</div>` +
+      `<table><thead><tr><th>Producto</th><th>SKU</th><th>Categoría</th>` +
+      `<th class="num">Sistema</th><th class="num">Mín.</th><th>Lotes / vencimientos</th>` +
+      `<th>Conteo</th><th>Dif.</th></tr></thead><tbody>${rowsHtml}</tbody></table>` +
+      `<div class="noprint"><button onclick="window.print()">Imprimir</button></div>` +
+      `<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script></body></html>`;
+    const w = window.open("", "_blank", "width=900,height=900");
+    if (!w) { alert("Habilitá las ventanas emergentes para imprimir"); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+  };
+
+
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center gap-3">
         <Boxes className="size-6 text-primary" />
-        <div>
+        <div className="flex-1">
           <h1 className="text-2xl font-bold">Inventario</h1>
           <p className="text-sm text-muted-foreground">Sucursal: {activeBranch.name}</p>
         </div>
+        <Button variant="outline" onClick={printStock} disabled={filtered.length === 0}>
+          <Printer className="size-4 mr-2" /> Imprimir stock
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

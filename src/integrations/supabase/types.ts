@@ -502,6 +502,80 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_transfer_items: {
+        Row: {
+          expires_at: string | null
+          id: string
+          product_id: string
+          product_name: string
+          qty: number
+          transfer_id: string
+        }
+        Insert: {
+          expires_at?: string | null
+          id?: string
+          product_id: string
+          product_name: string
+          qty: number
+          transfer_id: string
+        }
+        Update: {
+          expires_at?: string | null
+          id?: string
+          product_id?: string
+          product_name?: string
+          qty?: number
+          transfer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "stock_transfers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_transfers: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          from_branch_id: string
+          id: string
+          note: string | null
+          received_at: string | null
+          sent_at: string | null
+          status: Database["public"]["Enums"]["transfer_status"]
+          to_branch_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          from_branch_id: string
+          id?: string
+          note?: string | null
+          received_at?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["transfer_status"]
+          to_branch_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          from_branch_id?: string
+          id?: string
+          note?: string | null
+          received_at?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["transfer_status"]
+          to_branch_id?: string
+        }
+        Relationships: []
+      }
       subscription_logs: {
         Row: {
           changed_by: string | null
@@ -632,6 +706,7 @@ export type Database = {
         | "loss"
         | "count_adjustment"
       subscription_status: "active" | "inactive" | "trial"
+      transfer_status: "draft" | "in_transit" | "received" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -774,6 +849,7 @@ export const Constants = {
         "count_adjustment",
       ],
       subscription_status: ["active", "inactive", "trial"],
+      transfer_status: ["draft", "in_transit", "received", "cancelled"],
     },
   },
 } as const

@@ -18,7 +18,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { TrendingUp, ShoppingBag, AlertTriangle, DollarSign } from "lucide-react";
+import { TrendingUp, ShoppingBag, AlertTriangle, DollarSign, FileText } from "lucide-react";
 
 export const Route = createFileRoute("/app/dashboard")({
   component: Dashboard,
@@ -28,6 +28,9 @@ interface DashRow {
   total: string | number;
   created_at: string;
   payment_method: string;
+  iva_21?: string | number;
+  iva_105?: string | number;
+  iva_27?: string | number;
 }
 interface ItemRow {
   product_name: string;
@@ -40,6 +43,7 @@ function Dashboard() {
   const [todaySales, setTodaySales] = useState(0);
   const [todayCount, setTodayCount] = useState(0);
   const [todayMargin, setTodayMargin] = useState(0);
+  const [monthIva, setMonthIva] = useState(0);
   const [criticalStock, setCriticalStock] = useState<{ id: string; name: string; stock: number; min_stock: number }[]>([]);
   const [series, setSeries] = useState<{ date: string; total: number }[]>([]);
   const [topProducts, setTopProducts] = useState<{ name: string; qty: number }[]>([]);
@@ -56,7 +60,7 @@ function Dashboard() {
     (async () => {
       const { data: salesData } = await supabase
         .from("sales")
-        .select("total, created_at, payment_method")
+        .select("total, created_at, payment_method, iva_21, iva_105, iva_27")
         .eq("company_id", company.id)
         .gte("created_at", since.toISOString());
 
@@ -65,6 +69,17 @@ function Dashboard() {
       const sumToday = todayList.reduce((a, s) => a + Number(s.total), 0);
       setTodaySales(sumToday);
       setTodayCount(todayList.length);
+
+      // IVA débito del mes corriente
+      const monthStart = new Date();
+      monthStart.setDate(1);
+      monthStart.setHours(0, 0, 0, 0);
+      const monthList = sales.filter((s) => new Date(s.created_at) >= monthStart);
+      const ivaSum = monthList.reduce(
+        (a, s) => a + Number(s.iva_21 ?? 0) + Number(s.iva_105 ?? 0) + Number(s.iva_27 ?? 0),
+        0,
+      );
+      setMonthIva(ivaSum);
 
       // build series last 30 days
       const map = new Map<string, number>();
@@ -127,10 +142,11 @@ function Dashboard() {
         <p className="text-sm text-muted-foreground">Resumen de tu operación</p>
       </div>
 
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
         <KPI icon={DollarSign} label="Ventas hoy" value={formatCurrency(todaySales)} color="text-primary" />
         <KPI icon={ShoppingBag} label="Tickets hoy" value={formatNumber(todayCount)} color="text-accent" />
         <KPI icon={TrendingUp} label="Margen hoy" value={formatCurrency(todayMargin)} color="text-success" />
+        <KPI icon={FileText} label="IVA débito mes" value={formatCurrency(monthIva)} color="text-primary" />
         <KPI icon={AlertTriangle} label="Stock crítico" value={formatNumber(criticalStock.length)} color="text-warning" />
       </div>
 

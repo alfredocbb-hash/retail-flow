@@ -1,48 +1,37 @@
-## Problemas detectados
+# Sincronizar stock entre Productos y Sucursales
 
-1. **Drawer interrumpe el escaneo continuo**: Cada vez que se agrega un producto se abre el panel "Producto agregado" que obliga a presionar "Continuar". Frustrante con varios productos.
-2. **Permite vender sin stock**: El POS agrega productos al carrito incluso si el stock es 0. La validación recién aparece al confirmar la venta (server), no al escanear.
-3. **Stock mostrado puede no coincidir**: Hoy se muestra la suma de stock de sucursal activa + sucursal vinculada (`source_branch_id`). En la captura aparece "Stock 0" pero igual deja agregar y el subtotal suma. Hay que asegurar que el número que se ve sea exactamente lo disponible y bloquear acciones cuando es 0.
+## Problema
 
-## Cambios a realizar (`src/routes/app.pos.tsx`)
+El POS lee stock desde `branch_stock` (por sucursal), pero al crear/editar un producto el campo "Stock" sólo guarda en `products.stock` (legado). Resultado: producto recién creado aparece con 0 en POS y bloquea la venta.
 
-### 1. Escaneo continuo sin drawer
+## Cambios
 
-- Eliminar el `Sheet` "Producto agregado" del flujo normal de escaneo.
-- Reemplazarlo por un **toast no intrusivo** ("✓ Saphirus One Million agregado · Stock: 12") que aparece arriba a la derecha y desaparece solo en ~1.5s.
-- El input de escaneo mantiene foco automáticamente (ya lo hace), así el operador puede escanear el siguiente código de inmediato.
-- Mantener el panel de detalle disponible solo bajo demanda: clic en la fila del carrito abre el detalle (mismo `Sheet` reutilizado), pero no se abre solo.
+### 1. Crear/editar producto siembra `branch_stock`
+En `src/routes/app.products.tsx`, después del save:
+- Si hay sucursal activa, hacer `upsert` en `branch_stock` con `{ branch_id, product_id, stock, min_stock }` (clave: `branch_id + product_id`).
+- En **edición**: si cambió el stock, registrar `stock_movements` tipo `adjustment` con la diferencia (trazabilidad).
+- Toast: "Stock cargado en sucursal {nombre}".
 
-### 2. Bloqueo de venta sin stock
+### 2. Importación CSV
+Mismo upsert por cada fila con stock > 0, en la sucursal activa.
 
-En `lookupAndAdd`, después de calcular `totalStock`:
+### 3. Lista de productos muestra stock real
+Cambiar la consulta de la grilla: traer suma de `branch_stock` para la sucursal activa (+ fuente vinculada si existe). Mantener `min_stock` para indicador crítico.
 
-- Si `totalStock <= 0` → **toast.error** (`"Sin stock: <producto>. No se puede agregar."`) y **no agregar al carrito**.
-- Si la cantidad acumulada en carrito superara el stock disponible al sumar 1 → toast.warning (`"Stock máximo alcanzado para <producto> (X disp.)"`) y no incrementar.
+### 4. Aclaración en el form
+Texto bajo el campo Stock: *"Se cargará en la sucursal activa: **{branch.name}**. Para mover stock entre sucursales usá Inventario → Transferencias."*
 
-En `updateQty(+1)` y `setQty(n)`:
+### 5. Mensaje de error del POS
+En `src/server/process-sale.functions.ts`, agregar al error de stock insuficiente: *"Cargá stock desde Inventario → Recepción o editando el producto."*
 
-- Validar contra el stock disponible cacheado por línea; si excede, mostrar warning y limitar a `stock`.
+### 6. Migración de datos existentes (one-shot)
+Para cada producto con `products.stock > 0` que no tenga fila en `branch_stock` para la sucursal principal de su empresa, crear la fila con ese stock. Se ejecuta vía SQL una sola vez.
 
-Para esto, guardar `stock` ya calculado por producto dentro del `CartItem` (ya se hace) y refrescarlo al re-escanear el mismo SKU.
+## Detalles técnicos
 
-### 3. Coincidencia de stock mostrado
-
-- Mostrar siempre el **stock total real** = sucursal activa + (si existe) sucursal vinculada, que es el stock que el server efectivamente usa al vender (`process-sale.functions.ts` ya hace esa misma suma).
-- Agregar un badge pequeño en cada línea del carrito: `"Stock: N"` en color de advertencia si `qty == stock`, en rojo si `qty > stock` (no debería pasar tras el bloqueo).
-- Si el producto está en cero, ni siquiera aparece en el carrito — el toast lo informa.
-
-### 4. Pequeñas mejoras UX
-
-- Sonido sutil opcional: ya existe el patrón de `toast.success`, no agregar audio (no pediste).
-- El botón "Cobrar (F8)" se deshabilita si alguna línea tiene `qty > stock` (defensa adicional).
-- Mantener atajos `F8` y `Esc`.
-
-## Archivos a modificar
-
-- `src/routes/app.pos.tsx` — único cambio. No requiere migración DB ni cambios en server (el server ya rechaza por stock insuficiente; solo mejora la UX cliente).
-
-## Fuera de alcance
-
-- Reservas/holds de stock (no se bloquea por concurrencia entre cajeros).
-- Reabastecimiento automático.
+- **Sin cambios de schema** — todas las tablas y columnas ya existen.
+- **Restricción única necesaria**: agregar `UNIQUE (branch_id, product_id, expires_at)` en `branch_stock` si no existe, para que el `upsert` funcione (verificar primero; si conflictúa con lotes por vencimiento, usar lógica manual select+update/insert en vez de upsert).
+- **Archivos a modificar**:
+  - `src/routes/app.products.tsx`
+  - `src/server/process-sale.functions.ts`
+- **RLS**: ya permite a miembros de la empresa insertar/actualizar `branch_stock` y `stock_movements`. No hace falta tocar policies.

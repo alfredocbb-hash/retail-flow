@@ -166,6 +166,7 @@ export type Database = {
           condicion_iva: string | null
           created_at: string
           cuit: string | null
+          discount_default: number
           document: string | null
           email: string | null
           id: string
@@ -178,6 +179,7 @@ export type Database = {
           condicion_iva?: string | null
           created_at?: string
           cuit?: string | null
+          discount_default?: number
           document?: string | null
           email?: string | null
           id?: string
@@ -190,6 +192,7 @@ export type Database = {
           condicion_iva?: string | null
           created_at?: string
           cuit?: string | null
+          discount_default?: number
           document?: string | null
           email?: string | null
           id?: string
@@ -206,6 +209,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      discount_rules: {
+        Row: {
+          active: boolean
+          category: string | null
+          company_id: string
+          created_at: string
+          customer_id: string | null
+          discount_type: string
+          discount_value: number
+          id: string
+          metric: string
+          min_value: number
+          name: string
+          priority: number
+          product_id: string | null
+          scope: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          category?: string | null
+          company_id: string
+          created_at?: string
+          customer_id?: string | null
+          discount_type: string
+          discount_value?: number
+          id?: string
+          metric: string
+          min_value?: number
+          name: string
+          priority?: number
+          product_id?: string | null
+          scope: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          category?: string | null
+          company_id?: string
+          created_at?: string
+          customer_id?: string | null
+          discount_type?: string
+          discount_value?: number
+          id?: string
+          metric?: string
+          min_value?: number
+          name?: string
+          priority?: number
+          product_id?: string | null
+          scope?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       fiscal_logs: {
         Row: {
@@ -378,7 +435,9 @@ export type Database = {
           sale_price: number
           sku: string | null
           stock: number
+          unit: string
           updated_at: string
+          volume_m3: number
         }
         Insert: {
           active?: boolean
@@ -395,7 +454,9 @@ export type Database = {
           sale_price?: number
           sku?: string | null
           stock?: number
+          unit?: string
           updated_at?: string
+          volume_m3?: number
         }
         Update: {
           active?: boolean
@@ -412,7 +473,9 @@ export type Database = {
           sale_price?: number
           sku?: string | null
           stock?: number
+          unit?: string
           updated_at?: string
+          volume_m3?: number
         }
         Relationships: [
           {

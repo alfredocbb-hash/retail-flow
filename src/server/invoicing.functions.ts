@@ -129,9 +129,9 @@ export const emitInvoice = createServerFn({ method: "POST" })
         sale_id: sale.id,
         provider: "simulator",
         status: "error",
-        request: emitInput,
+        request: emitInput as unknown as Json,
         error: msg,
-      });
+      } as never);
       await supabase
         .from("sales")
         .update({ estado_fiscal: "error", error_fiscal: msg })

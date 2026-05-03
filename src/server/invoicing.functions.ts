@@ -58,10 +58,20 @@ export const emitInvoice = createServerFn({ method: "POST" })
       .select("id, iva_rate")
       .in("id", productIds);
     const rateMap = new Map<string, number>((prods ?? []).map((p) => [p.id, Number(p.iva_rate) || 21]));
-    const lines = items.map((i) => ({
+    // Distribuir descuento total proporcionalmente sobre cada línea (afecta neto + IVA).
+    const grossLines = items.map((i) => ({
+      gross: Number(i.qty) * Number(i.unit_price),
       qty: Number(i.qty),
       unit_price: Number(i.unit_price),
       iva_rate: i.product_id ? rateMap.get(i.product_id) ?? 21 : 21,
+    }));
+    const grossTotal = grossLines.reduce((s, l) => s + l.gross, 0);
+    const discount = Math.max(0, grossTotal - Number(sale.total));
+    const factor = grossTotal > 0 ? (grossTotal - discount) / grossTotal : 1;
+    const lines = grossLines.map((l) => ({
+      qty: l.qty,
+      unit_price: l.unit_price * factor,
+      iva_rate: l.iva_rate,
     }));
     const breakdown = computeIvaBreakdown(lines);
 

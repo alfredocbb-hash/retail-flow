@@ -2,14 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+
+type AuthedClient = SupabaseClient<Database>;
+const _placeholder = createClient; void _placeholder;
 
 const ALLOWED_ROLES = ["admin", "supervisor", "cashier", "stocker"] as const;
 type AllowedRole = (typeof ALLOWED_ROLES)[number];
 
-async function assertOwnerCompany(
-  supabase: Awaited<ReturnType<typeof requireSupabaseAuth.server>>["context"]["supabase"],
-  callerId: string,
-): Promise<string> {
+async function assertOwnerCompany(supabase: AuthedClient, callerId: string): Promise<string> {
   const { data: companyId, error: cErr } = await supabase.rpc("get_user_company", { _user_id: callerId });
   if (cErr || !companyId) throw new Error("No se pudo determinar tu empresa.");
   const { data: ok, error: rErr } = await supabase.rpc("user_has_company_role", {
@@ -44,14 +46,15 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
     const limit = company.user_limit ?? 3;
     const current = (count as number) ?? 0;
 
-    // Buscar si el email ya existe
-    const { data: existingId } = await supabaseAdmin
-      .rpc("find_user_id_by_email", { _email: data.email })
-      .single<string>()
-      .then((r) => ({ data: r.data ?? null }))
-      .catch(() => ({ data: null }));
-
-    let targetUserId: string | null = (existingId as string | null) ?? null;
+    // Buscar si el email ya existe (vía admin: list por filtro)
+    let targetUserId: string | null = null;
+    try {
+      const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      const found = list?.users.find((u) => (u.email ?? "").toLowerCase() === data.email);
+      targetUserId = found?.id ?? null;
+    } catch {
+      targetUserId = null;
+    }
 
     if (!targetUserId) {
       // Verificación de cupo solo cuando se crea uno nuevo (suma al equipo)

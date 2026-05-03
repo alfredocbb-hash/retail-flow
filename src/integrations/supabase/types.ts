@@ -799,6 +799,8 @@ export type Database = {
       }
       stock_transfers: {
         Row: {
+          cancelled_at: string | null
+          cancelled_by: string | null
           company_id: string
           created_at: string
           created_by: string | null
@@ -806,11 +808,15 @@ export type Database = {
           id: string
           note: string | null
           received_at: string | null
+          received_by: string | null
           sent_at: string | null
+          sent_by: string | null
           status: Database["public"]["Enums"]["transfer_status"]
           to_branch_id: string
         }
         Insert: {
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           company_id: string
           created_at?: string
           created_by?: string | null
@@ -818,11 +824,15 @@ export type Database = {
           id?: string
           note?: string | null
           received_at?: string | null
+          received_by?: string | null
           sent_at?: string | null
+          sent_by?: string | null
           status?: Database["public"]["Enums"]["transfer_status"]
           to_branch_id: string
         }
         Update: {
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           company_id?: string
           created_at?: string
           created_by?: string | null
@@ -830,7 +840,9 @@ export type Database = {
           id?: string
           note?: string | null
           received_at?: string | null
+          received_by?: string | null
           sent_at?: string | null
+          sent_by?: string | null
           status?: Database["public"]["Enums"]["transfer_status"]
           to_branch_id?: string
         }

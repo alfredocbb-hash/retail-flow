@@ -1,31 +1,35 @@
-## Problema detectado
+## Diagnóstico de los resúmenes
 
-El remito que "Casa Central" creó hacia "Mayorista" sigue en estado **borrador (`draft`)** en la base de datos — nunca se ejecutó el paso "Enviar". La pantalla de Recepción solo muestra transferencias `in_transit`, por eso Mayorista no la ve.
+Revisé los 3 resúmenes principales:
 
-El flujo actual tiene dos pasos separados (Crear borrador → Enviar) y eso confunde: el usuario asume que al crear ya se envió.
+**1. Dashboard general (`/app/dashboard`) — funciona pero con errores**
+- KPIs actuales (ventas hoy, tickets, margen, IVA mes, stock crítico) leen `sales`, `sale_items` y `products` para toda la empresa. Datos OK.
+- **Bug 1 — Stock crítico:** lee `products.stock` (campo global, casi nunca actualizado por las operaciones reales que mueven `branch_stock`). Hoy muestra 0 productos críticos aunque Mayorista tenga stock 0. Debe leer `branch_stock` agregado por producto.
+- **Bug 2 — Métodos de pago:** mapea solo `cash`/`debit` como "Efectivo/Débito". El enum es `cash | debit` (OK), pero el label `else` siempre dice "Débito" — si mañana se agrega otro método, queda mal etiquetado. Mostrar el valor real con un mapa.
+- **Bug 3 — No filtra por sucursal:** los KPIs son siempre globales. Cuando hay sucursal activa seleccionada, conviene respetarla (igual que Inventario). Filtrar `sales` y `sale_items` por `branch_id = activeBranch.id` cuando hay una activa, con un toggle "Todas las sucursales".
 
-## Cambios propuestos
+**2. Inventario (`/app/inventory`) — funciona correctamente**
+- KPIs (Stock valorizado, SKUs con stock, Bajo mínimo, Vencen ≤30d) leen de `branch_stock` filtrado por sucursal activa. Correcto.
+- Sin cambios.
 
-### 1. `src/routes/app.inventory.transfers.tsx` — Crear y enviar en un solo paso
+**3. Dashboard super-admin (`/super-admin/dashboard`) — funciona**
+- Llama `get_global_metrics()` RPC. Datos correctos. Sin cambios.
 
-En el diálogo "Nueva transferencia":
-- Reemplazar el botón **"Guardar borrador"** por dos botones:
-  - **"Guardar borrador"** (mantiene comportamiento actual, opcional).
-  - **"Crear y enviar"** (default, destacado): crea el `stock_transfer` + items y a continuación llama a `sendTransfer({ id })`. Esto descuenta stock del origen, deja la transferencia `in_transit`, registra `sent_by`/`sent_at` y los `stock_movements` con el usuario.
-- Tras enviar con éxito: ofrecer imprimir el remito (`printTransfer`) y refrescar la lista.
-- Si "Crear y enviar" falla en el envío (ej: stock insuficiente), avisar que quedó como borrador y dejar el botón "Enviar" del listado para reintentar.
+## Cambios
 
-### 2. `src/routes/app.inventory.receive.tsx` — Visibilidad de borradores entrantes
+### `src/routes/app.dashboard.tsx`
+1. Agregar `useBranch()` y filtrar `sales`/`sale_items` por `activeBranch.id` cuando exista; agregar pequeño selector "Sucursal: X · [Ver todas]".
+2. Reemplazar query de stock crítico:
+   - antes: `from("products").select("id,name,stock,min_stock")`
+   - después: agregar `branch_stock` por `product_id` (sumando `stock` de todos los lotes), comparar contra `min_stock` por producto, y filtrar por sucursal activa si hay una.
+3. Mapa de métodos de pago: `{ cash: "Efectivo", debit: "Débito" }` con fallback al valor crudo en lugar de "Débito" siempre.
 
-Agregar una segunda sub-sección informativa **"Transferencias pendientes de envío en origen"** que liste transferencias con `status='draft'` y `to_branch_id = activeBranch.id`. Solo lectura: muestra origen, fecha de creación, usuario que la creó e ítems, con un botón **"Imprimir remito"**. Sin botón "Recibir" (no se puede recibir lo que no fue enviado). Esto le da contexto al destino de que hay algo en preparación.
+### Archivos sin cambios
+- `src/routes/app.inventory.index.tsx`
+- `src/routes/super-admin.dashboard.tsx`
+- Resúmenes laterales en `app.inventory.receive.tsx` y `app.inventory.adjustments.tsx` (totales internos del formulario, ya están bien).
 
-### 3. Mensaje claro en la lista de transferencias
-
-En `app.inventory.transfers.tsx`, junto al badge "Borrador", agregar un texto pequeño "⚠ Pendiente de envío" para que sea evidente que falta el paso.
-
-## Archivos afectados
-
-- `src/routes/app.inventory.transfers.tsx` (botón "Crear y enviar", aviso visual en borradores)
-- `src/routes/app.inventory.receive.tsx` (sección de borradores entrantes informativa)
-
-Sin cambios en server functions, esquema ni RLS.
+## Resultado esperado
+- Dashboard refleja la sucursal activa (igual que el resto de la app).
+- "Stock crítico" muestra los productos que realmente están por debajo del mínimo en la sucursal (incluido Mayorista con 0).
+- Etiquetas de métodos de pago correctas.

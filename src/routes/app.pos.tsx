@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { processSale } from "@/server/process-sale.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/GlassCard";
@@ -43,6 +46,8 @@ interface CartItem {
 
 function POSPage() {
   const { company, user } = useAuth();
+  const { activeBranch } = useBranch();
+  const processSaleFn = useServerFn(processSale);
   const [scan, setScan] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [drawer, setDrawer] = useState<Product | null>(null);
@@ -77,22 +82,34 @@ function POSPage() {
   const lookupAndAdd = useCallback(
     async (code: string) => {
       const trimmed = code.trim();
-      if (!trimmed || !company) return;
-      const { data, error } = await supabase
+      if (!trimmed || !company || !activeBranch) return;
+      const { data: prod, error } = await supabase
         .from("products")
         .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url")
         .eq("company_id", company.id)
         .eq("active", true)
         .or(`barcode.eq.${trimmed},sku.eq.${trimmed}`)
         .maybeSingle();
-      if (error || !data) {
+      if (error || !prod) {
         toast.error(`No se encontró: ${trimmed}`);
         return;
       }
-      addProduct(data as Product);
+      // Fetch branch stock (active branch + linked source) for accurate display
+      const { data: stockRows } = await supabase
+        .from("branch_stock")
+        .select("stock, branch_id")
+        .eq("product_id", prod.id)
+        .in(
+          "branch_id",
+          activeBranch.source_branch_id
+            ? [activeBranch.id, activeBranch.source_branch_id]
+            : [activeBranch.id],
+        );
+      const totalStock = (stockRows ?? []).reduce((s, r) => s + Number(r.stock), 0);
+      addProduct({ ...(prod as Product), stock: totalStock });
       focusInput();
     },
-    [company, addProduct, focusInput],
+    [company, activeBranch, addProduct, focusInput],
   );
 
   const handleScan = async (e: React.FormEvent) => {
@@ -153,33 +170,41 @@ function POSPage() {
   }, [cart, drawer, payOpen]);
 
   const confirmSale = async () => {
-    if (!company || !user) return;
+    if (!company || !user || !activeBranch) {
+      toast.error("Seleccioná una sucursal activa");
+      return;
+    }
     if (cart.length === 0) return;
     try {
-      const { data: sale, error } = await supabase
-        .from("sales")
-        .insert({
-          company_id: company.id,
-          cashier_id: user.id,
-          total,
+      const result = await processSaleFn({
+        data: {
+          branch_id: activeBranch.id,
           payment_method: paymentMethod,
           amount_received: paymentMethod === "cash" ? Number(received) || total : null,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-
-      const items = cart.map((c) => ({
-        sale_id: sale.id,
-        company_id: company.id,
-        product_id: c.product.id,
-        product_name: c.product.name,
-        qty: c.qty,
-        unit_cost: c.product.cost_price,
-        unit_price: c.product.sale_price,
-      }));
-      const { error: errItems } = await supabase.from("sale_items").insert(items);
-      if (errItems) throw errItems;
+          discount: 0,
+          items: cart.map((c) => ({
+            product_id: c.product.id,
+            qty: c.qty,
+            unit_price: c.product.sale_price,
+            unit_cost: c.product.cost_price,
+            product_name: c.product.name,
+          })),
+        },
+      });
+      const sale = result.sale;
+      if (result.crossStockUsed) {
+        toast.info("Stock cruzado: parte del pedido se descontó del depósito vinculado");
+      }
+      if (result.lowStockWarnings.length > 0) {
+        toast.warning(
+          `Stock bajo: ${result.lowStockWarnings.map((w) => w.product_name).join(", ")}`,
+        );
+      }
+      if (result.expiringSoon.length > 0) {
+        toast.warning(
+          `Próximos a vencer: ${result.expiringSoon.map((w) => `${w.product_name} (${w.expires_at})`).join(", ")}`,
+        );
+      }
 
       printTicket({
         company: {

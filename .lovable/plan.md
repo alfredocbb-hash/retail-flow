@@ -1,38 +1,31 @@
-## Recepción de transferencias entrantes + fechas por defecto
+## Problema detectado
 
-### Problema
-1. La página **Recepción de mercadería** (`/app/inventory/receive`) hoy solo permite cargar entradas manuales (compras). Las transferencias enviadas desde otra sucursal no aparecen ahí — el usuario tiene que ir a **Transferencias** para recibirlas, lo cual es contraintuitivo.
-2. Cuando se crea una transferencia o se recepciona, no se muestra ninguna fecha visible — el usuario quiere ver la fecha actual ya cargada.
+El remito que "Casa Central" creó hacia "Mayorista" sigue en estado **borrador (`draft`)** en la base de datos — nunca se ejecutó el paso "Enviar". La pantalla de Recepción solo muestra transferencias `in_transit`, por eso Mayorista no la ve.
 
-### Cambios
+El flujo actual tiene dos pasos separados (Crear borrador → Enviar) y eso confunde: el usuario asume que al crear ya se envió.
 
-**1. `src/routes/app.inventory.receive.tsx` — sección "Transferencias entrantes pendientes"**
+## Cambios propuestos
 
-Arriba del flujo manual de recepción de compra, agregar una sección que muestra automáticamente todas las transferencias con `status = 'in_transit'` y `to_branch_id = activeBranch.id`:
+### 1. `src/routes/app.inventory.transfers.tsx` — Crear y enviar en un solo paso
 
-- Listado tipo cards: origen → destino, fecha de envío, items con cantidad y vencimiento.
-- Botón **"Recibir"** que llama `receiveTransfer` (server fn ya existente) → suma el stock al `branch_stock` destino, registra `stock_movements` (`transfer_in`) y marca `received_by = userId` + `received_at = now()`.
-- Botón **"Imprimir remito"** que reusa `printTransfer` para generar el remito interno A4.
-- Si no hay transferencias pendientes para esta sucursal, ocultar la sección.
-- Tras recibir, refrescar la lista y mostrar toast.
+En el diálogo "Nueva transferencia":
+- Reemplazar el botón **"Guardar borrador"** por dos botones:
+  - **"Guardar borrador"** (mantiene comportamiento actual, opcional).
+  - **"Crear y enviar"** (default, destacado): crea el `stock_transfer` + items y a continuación llama a `sendTransfer({ id })`. Esto descuenta stock del origen, deja la transferencia `in_transit`, registra `sent_by`/`sent_at` y los `stock_movements` con el usuario.
+- Tras enviar con éxito: ofrecer imprimir el remito (`printTransfer`) y refrescar la lista.
+- Si "Crear y enviar" falla en el envío (ej: stock insuficiente), avisar que quedó como borrador y dejar el botón "Enviar" del listado para reintentar.
 
-**2. Fechas visibles con valor por defecto = hoy**
+### 2. `src/routes/app.inventory.receive.tsx` — Visibilidad de borradores entrantes
 
-- En el diálogo **Nueva transferencia** (`NewTransferDialog`) agregar un campo `Fecha de emisión` (solo lectura) que muestra la fecha actual con `toLocaleDateString("es-AR")`. Aclara al usuario qué fecha quedará registrada.
-- En la nueva sección de **Transferencias pendientes** mostrar la fecha de envío original y la fecha de recepción (hoy) que se va a registrar al apretar "Recibir".
+Agregar una segunda sub-sección informativa **"Transferencias pendientes de envío en origen"** que liste transferencias con `status='draft'` y `to_branch_id = activeBranch.id`. Solo lectura: muestra origen, fecha de creación, usuario que la creó e ítems, con un botón **"Imprimir remito"**. Sin botón "Recibir" (no se puede recibir lo que no fue enviado). Esto le da contexto al destino de que hay algo en preparación.
 
-**3. Carga rápida de datos**
+### 3. Mensaje claro en la lista de transferencias
 
-Para no romper el flujo existente, las transferencias pendientes se cargan en un `useEffect` separado en la receive page, leyendo:
-- `stock_transfers` filtrado por `company_id`, `status = 'in_transit'`, `to_branch_id = activeBranch.id`.
-- `stock_transfer_items` para cada una.
-- `profiles` para mostrar quién envió.
+En `app.inventory.transfers.tsx`, junto al badge "Borrador", agregar un texto pequeño "⚠ Pendiente de envío" para que sea evidente que falta el paso.
 
-### Lo que NO cambia
-- Server functions (`receiveTransfer`, `sendTransfer`) — ya hacen lo correcto.
-- Schema — no se agrega nada.
-- El flujo de creación manual de recepción de compra queda igual, solo se agrega arriba la sección de transferencias.
+## Archivos afectados
 
-### Archivos
-- Editado: `src/routes/app.inventory.receive.tsx`
-- Editado: `src/routes/app.inventory.transfers.tsx` (campo "Fecha de emisión: hoy" en el diálogo)
+- `src/routes/app.inventory.transfers.tsx` (botón "Crear y enviar", aviso visual en borradores)
+- `src/routes/app.inventory.receive.tsx` (sección de borradores entrantes informativa)
+
+Sin cambios en server functions, esquema ni RLS.

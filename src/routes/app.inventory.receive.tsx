@@ -47,21 +47,22 @@ function ReceivePage() {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState<PendingTransfer[]>([]);
+  const [drafts, setDrafts] = useState<PendingTransfer[]>([]);
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [receivingId, setReceivingId] = useState<string | null>(null);
 
   const todayLabel = new Date().toLocaleDateString("es-AR");
 
   const loadPending = async () => {
-    if (!company || !activeBranch) { setPending([]); return; }
+    if (!company || !activeBranch) { setPending([]); setDrafts([]); return; }
     const { data: ts } = await supabase.from("stock_transfers")
       .select("*")
       .eq("company_id", company.id)
-      .eq("status", "in_transit")
+      .in("status", ["in_transit", "draft"])
       .eq("to_branch_id", activeBranch.id)
       .order("sent_at", { ascending: false });
     const list = (ts ?? []) as Omit<PendingTransfer, "items">[];
-    if (list.length === 0) { setPending([]); return; }
+    if (list.length === 0) { setPending([]); setDrafts([]); return; }
     const { data: its } = await supabase.from("stock_transfer_items")
       .select("transfer_id, product_id, product_name, qty, expires_at")
       .in("transfer_id", list.map((t) => t.id));
@@ -70,7 +71,9 @@ function ReceivePage() {
       const tid = (row as { transfer_id: string }).transfer_id;
       (map[tid] ||= []).push(row as PendingItem);
     });
-    setPending(list.map((t) => ({ ...t, items: map[t.id] ?? [] })));
+    const all = list.map((t) => ({ ...t, items: map[t.id] ?? [] }));
+    setPending(all.filter((t) => t.status === "in_transit"));
+    setDrafts(all.filter((t) => t.status === "draft"));
     const ids = Array.from(new Set(list.flatMap((t) => [t.created_by, t.sent_by]).filter((x): x is string => !!x)));
     if (ids.length > 0) {
       const { data: profs } = await supabase.from("profiles").select("id, full_name").in("id", ids);
@@ -206,6 +209,48 @@ function ReceivePage() {
                     {receivingId === t.id ? "Recibiendo…" : "Recibir"}
                   </Button>
                 </div>
+              </div>
+              <div className="mt-3 space-y-1">
+                {t.items.map((it, idx) => (
+                  <div key={idx} className="text-sm flex justify-between border-b last:border-0 py-1">
+                    <span>{it.product_name}{it.expires_at ? ` (vence ${it.expires_at})` : ""}</span>
+                    <span className="font-medium">{Number(it.qty)}</span>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          ))}
+        </div>
+      )}
+
+      {drafts.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <ArrowRightLeft className="size-5 text-amber-600" />
+            <h2 className="text-lg font-semibold">
+              En preparación en origen ({drafts.length})
+            </h2>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            La sucursal de origen aún no envió estas transferencias. Recién podrás recibirlas cuando las marquen como enviadas.
+          </p>
+          {drafts.map((t) => (
+            <GlassCard key={t.id} className="p-4 opacity-90">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div>
+                  <div className="font-semibold">
+                    {branchName(t.from_branch_id)} → {branchName(t.to_branch_id)}
+                    <span className="ml-2 text-xs text-amber-600 font-medium">⚠ Pendiente de envío</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Creada: {new Date(t.created_at).toLocaleString("es-AR")}
+                    {t.created_by ? ` · por ${userNames[t.created_by] ?? "—"}` : ""}
+                  </p>
+                  {t.note && <p className="text-xs mt-1">Nota: {t.note}</p>}
+                </div>
+                <Button size="sm" variant="outline" onClick={() => printPending(t)}>
+                  <Printer className="size-4 mr-1" />Remito
+                </Button>
               </div>
               <div className="mt-3 space-y-1">
                 {t.items.map((it, idx) => (

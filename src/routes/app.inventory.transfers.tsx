@@ -161,6 +161,9 @@ function TransfersPage() {
                     <ArrowRightLeft className="size-4 text-muted-foreground" />
                     <span className="font-semibold">{branchName(t.to_branch_id)}</span>
                     <Badge variant={st.variant}>{st.label}</Badge>
+                    {t.status === "draft" && (
+                      <span className="text-xs text-amber-600 font-medium">⚠ Pendiente de envío</span>
+                    )}
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {new Date(t.created_at).toLocaleString()}
@@ -232,6 +235,7 @@ function NewTransferDialog({ branches, companyId, userId, onClose }: {
   const [search, setSearch] = useState("");
   const [lines, setLines] = useState<TransferItem[]>([]);
   const [saving, setSaving] = useState(false);
+  const sendFn = useServerFn(sendTransfer);
 
   useEffect(() => {
     supabase.from("products").select("id, name, sku")
@@ -250,24 +254,48 @@ function NewTransferDialog({ branches, companyId, userId, onClose }: {
     setSearch("");
   };
 
-  const save = async () => {
-    if (!from || !to || from === to || lines.length === 0) return;
-    setSaving(true);
+  const persist = async (): Promise<string | null> => {
     const { data: t, error } = await supabase.from("stock_transfers").insert({
       company_id: companyId, from_branch_id: from, to_branch_id: to,
       note: note || null, status: "draft", created_by: userId,
     }).select().single();
-    if (error || !t) { toast.error(error?.message ?? "Error"); setSaving(false); return; }
+    if (error || !t) { toast.error(error?.message ?? "Error"); return null; }
     const { error: iErr } = await supabase.from("stock_transfer_items").insert(
       lines.map((l) => ({
         transfer_id: t.id, product_id: l.product_id, product_name: l.product_name,
         qty: l.qty, expires_at: l.expires_at,
       })),
     );
-    if (iErr) { toast.error(iErr.message); setSaving(false); return; }
-    toast.success("Transferencia creada como borrador");
+    if (iErr) { toast.error(iErr.message); return null; }
+    return t.id as string;
+  };
+
+  const saveDraft = async () => {
+    if (!from || !to || from === to || lines.length === 0) return;
+    setSaving(true);
+    const id = await persist();
     setSaving(false);
+    if (!id) return;
+    toast.success("Transferencia guardada como borrador");
     onClose(true);
+  };
+
+  const saveAndSend = async () => {
+    if (!from || !to || from === to || lines.length === 0) return;
+    setSaving(true);
+    const id = await persist();
+    if (!id) { setSaving(false); return; }
+    try {
+      await sendFn({ data: { id } });
+      toast.success("Transferencia enviada a la sucursal destino");
+      onClose(true);
+    } catch (e) {
+      let msg = "Error al enviar";
+      if (e instanceof Response) { try { msg = (await e.text()) || `Error ${e.status}`; } catch { msg = `Error ${e.status}`; } }
+      else if (e instanceof Error) msg = e.message;
+      toast.error(`Quedó como borrador: ${msg}`);
+      onClose(true);
+    } finally { setSaving(false); }
   };
 
   return (
@@ -338,8 +366,13 @@ function NewTransferDialog({ branches, companyId, userId, onClose }: {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onClose(false)}>Cancelar</Button>
-          <Button onClick={save} disabled={saving || !from || !to || from === to || lines.length === 0}>
+          <Button variant="secondary" onClick={saveDraft}
+            disabled={saving || !from || !to || from === to || lines.length === 0}>
             Guardar borrador
+          </Button>
+          <Button onClick={saveAndSend}
+            disabled={saving || !from || !to || from === to || lines.length === 0}>
+            <Send className="size-4 mr-1" />Crear y enviar
           </Button>
         </DialogFooter>
       </DialogContent>

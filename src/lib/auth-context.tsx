@@ -33,6 +33,7 @@ interface AuthContextValue {
   loading: boolean;
   isSuperAdmin: boolean;
   isOwner: boolean;
+  isAdmin: boolean;
   isCashier: boolean;
   can: (module: string) => boolean;
   refresh: () => Promise<void>;

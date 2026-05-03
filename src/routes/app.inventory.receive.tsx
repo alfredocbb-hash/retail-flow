@@ -47,21 +47,22 @@ function ReceivePage() {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState<PendingTransfer[]>([]);
+  const [drafts, setDrafts] = useState<PendingTransfer[]>([]);
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [receivingId, setReceivingId] = useState<string | null>(null);
 
   const todayLabel = new Date().toLocaleDateString("es-AR");
 
   const loadPending = async () => {
-    if (!company || !activeBranch) { setPending([]); return; }
+    if (!company || !activeBranch) { setPending([]); setDrafts([]); return; }
     const { data: ts } = await supabase.from("stock_transfers")
       .select("*")
       .eq("company_id", company.id)
-      .eq("status", "in_transit")
+      .in("status", ["in_transit", "draft"])
       .eq("to_branch_id", activeBranch.id)
       .order("sent_at", { ascending: false });
     const list = (ts ?? []) as Omit<PendingTransfer, "items">[];
-    if (list.length === 0) { setPending([]); return; }
+    if (list.length === 0) { setPending([]); setDrafts([]); return; }
     const { data: its } = await supabase.from("stock_transfer_items")
       .select("transfer_id, product_id, product_name, qty, expires_at")
       .in("transfer_id", list.map((t) => t.id));
@@ -70,7 +71,9 @@ function ReceivePage() {
       const tid = (row as { transfer_id: string }).transfer_id;
       (map[tid] ||= []).push(row as PendingItem);
     });
-    setPending(list.map((t) => ({ ...t, items: map[t.id] ?? [] })));
+    const all = list.map((t) => ({ ...t, items: map[t.id] ?? [] }));
+    setPending(all.filter((t) => t.status === "in_transit"));
+    setDrafts(all.filter((t) => t.status === "draft"));
     const ids = Array.from(new Set(list.flatMap((t) => [t.created_by, t.sent_by]).filter((x): x is string => !!x)));
     if (ids.length > 0) {
       const { data: profs } = await supabase.from("profiles").select("id, full_name").in("id", ids);

@@ -161,6 +161,9 @@ function TransfersPage() {
                     <ArrowRightLeft className="size-4 text-muted-foreground" />
                     <span className="font-semibold">{branchName(t.to_branch_id)}</span>
                     <Badge variant={st.variant}>{st.label}</Badge>
+                    {t.status === "draft" && (
+                      <span className="text-xs text-amber-600 font-medium">⚠ Pendiente de envío</span>
+                    )}
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {new Date(t.created_at).toLocaleString()}

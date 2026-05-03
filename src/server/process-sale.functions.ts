@@ -97,7 +97,7 @@ export const processSale = createServerFn({ method: "POST" })
           `Stock insuficiente para "${item.product_name}". ` +
             (sourceId
               ? `Disponible: ${localStock + sourceStock} (góndola + depósito).`
-              : `Disponible: ${localStock} en esta sucursal. Transferí desde otra sucursal manualmente.`),
+              : `Disponible: ${localStock} en esta sucursal. Cargá stock desde Inventario → Recepción o editando el producto.`),
         );
       }
 

@@ -66,7 +66,7 @@ function SalesPage() {
       .order("created_at", { ascending: false })
       .limit(1000);
     if (tipo !== "all") q = q.eq("tipo_comprobante", tipo);
-    if (pago !== "all") q = q.eq("payment_method", pago);
+    if (pago !== "all") q = q.eq("payment_method", pago as "cash" | "debit");
     const { data } = await q;
     setSales((data ?? []) as Sale[]);
   }, [company, from, to, tipo, pago]);

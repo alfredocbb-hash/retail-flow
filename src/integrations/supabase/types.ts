@@ -14,6 +14,98 @@ export type Database = {
   }
   public: {
     Tables: {
+      branch_stock: {
+        Row: {
+          branch_id: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          min_stock: number
+          product_id: string
+          stock: number
+          updated_at: string
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          min_stock?: number
+          product_id: string
+          stock?: number
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          min_stock?: number
+          product_id?: string
+          stock?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_stock_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branches: {
+        Row: {
+          active: boolean
+          address: string | null
+          company_id: string
+          created_at: string
+          id: string
+          name: string
+          source_branch_id: string | null
+          type: Database["public"]["Enums"]["branch_type"]
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          address?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          name: string
+          source_branch_id?: string | null
+          type?: Database["public"]["Enums"]["branch_type"]
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          address?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          source_branch_id?: string | null
+          type?: Database["public"]["Enums"]["branch_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branches_source_branch_id_fkey"
+            columns: ["source_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       companies: {
         Row: {
           condicion_iva: string | null
@@ -211,6 +303,7 @@ export type Database = {
       }
       sale_items: {
         Row: {
+          branch_id: string | null
           company_id: string
           created_at: string
           id: string
@@ -223,6 +316,7 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          branch_id?: string | null
           company_id: string
           created_at?: string
           id?: string
@@ -235,6 +329,7 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          branch_id?: string | null
           company_id?: string
           created_at?: string
           id?: string
@@ -247,6 +342,13 @@ export type Database = {
           unit_price?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "sale_items_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sale_items_company_id_fkey"
             columns: ["company_id"]
@@ -273,6 +375,7 @@ export type Database = {
       sales: {
         Row: {
           amount_received: number | null
+          branch_id: string | null
           cae: string | null
           cae_vencimiento: string | null
           cashier_id: string | null
@@ -291,6 +394,7 @@ export type Database = {
         }
         Insert: {
           amount_received?: number | null
+          branch_id?: string | null
           cae?: string | null
           cae_vencimiento?: string | null
           cashier_id?: string | null
@@ -309,6 +413,7 @@ export type Database = {
         }
         Update: {
           amount_received?: number | null
+          branch_id?: string | null
           cae?: string | null
           cae_vencimiento?: string | null
           cashier_id?: string | null
@@ -326,6 +431,13 @@ export type Database = {
           total?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "sales_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sales_company_id_fkey"
             columns: ["company_id"]
@@ -459,6 +571,7 @@ export type Database = {
     }
     Enums: {
       app_role: "super_admin" | "owner" | "cashier"
+      branch_type: "retail" | "warehouse"
       payment_method: "cash" | "debit"
       plan_type: "basic" | "pro" | "enterprise"
       subscription_status: "active" | "inactive" | "trial"
@@ -590,6 +703,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["super_admin", "owner", "cashier"],
+      branch_type: ["retail", "warehouse"],
       payment_method: ["cash", "debit"],
       plan_type: ["basic", "pro", "enterprise"],
       subscription_status: ["active", "inactive", "trial"],

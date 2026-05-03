@@ -1,59 +1,21 @@
-# Workaround: revelar SUPABASE_SERVICE_ROLE_KEY una sola vez
+# Eliminar workaround temporal `revealServiceKey`
 
-## Objetivo
+Ya copiaste la `SUPABASE_SERVICE_ROLE_KEY` a tu `.env` local, así que cierro la ventana de exposición eliminando el endpoint y el botón.
 
-Como el panel de Secrets de Lovable no muestra los valores de los secrets gestionados por la plataforma (`SUPABASE_*`), y no podés acceder al dashboard de Supabase, vamos a crear una **server function temporal** que:
+## Cambios
 
-1. Sólo se ejecuta si el caller está autenticado como **super admin**.
-2. Devuelve `process.env.SUPABASE_SERVICE_ROLE_KEY` una vez para que la copies a tu `.env` local.
-3. Se elimina del repo inmediatamente después de usarla.
+1. **Borrar** `src/server/reveal-service-key.functions.ts` (server function que devolvía el secret).
+2. **Editar** `src/routes/super-admin.users.tsx`:
+   - Quitar import de `revealServiceKey` y de `useServerFn`/`Dialog`/`ShieldAlert` si quedan sin uso tras la limpieza.
+   - Quitar el botón "Revelar service role (temporal)" del header.
+   - Quitar el `<Dialog>` que mostraba la URL/key y los handlers + estado asociados (`open`, `loading`, `revealed`, `onReveal`, copy-to-clipboard de la service key).
+   - Conservar intacto el resto de la pantalla (listado de usuarios, modal de "Aplicar clave temporal", etc.).
 
-## Riesgos (leer antes)
+## Verificación post-cambio
 
-- La service role key bypasea RLS — quien la obtenga tiene control total del backend.
-- El endpoint estará en producción mientras exista en el código → ventana de exposición.
-- **Mitigaciones**: gate por `is_super_admin`, log de auditoría, y borrado en el commit siguiente.
+- Confirmar con `rg` que no quedan referencias a `revealServiceKey` ni a `reveal-service-key` en el repo.
+- La ruta `/super-admin/users` sigue compilando y mostrando la tabla de usuarios.
 
-## Plan de implementación
+## Recomendación adicional
 
-### 1. Nueva server function
-
-`src/server/reveal-service-key.functions.ts`
-
-- `createServerFn({ method: "POST" })`
-- `.middleware([requireSupabaseAuth])` para tener `userId` validado.
-- Verificar `is_super_admin(userId)` vía RPC (mismo patrón que `setUserTemporaryPassword`).
-- Si pasa, devolver `{ key: process.env.SUPABASE_SERVICE_ROLE_KEY, url: process.env.SUPABASE_URL }`.
-- `console.warn` con `userId` y timestamp para dejar rastro en logs.
-
-### 2. Botón temporal en la UI
-
-En `src/routes/super-admin.users.tsx` (sólo visible si `isSuperAdmin`):
-
-- Un botón "Revelar service role (temporal)" en el header.
-- Al hacer click → llama la server function → muestra el valor en un `<Dialog>` con botón **Copiar**.
-- Aviso visible: "Borrá este botón después de copiar la clave".
-
-### 3. Después de copiar (vos)
-
-1. Pegás el valor en `.env` local:
-   ```
-   SUPABASE_SERVICE_ROLE_KEY=<valor>
-   ```
-2. Me decís "listo, borralo" → en el siguiente turno elimino:
-   - `src/server/reveal-service-key.functions.ts`
-   - El botón y handler en `super-admin.users.tsx`
-
-### 4. Rotación opcional (recomendado)
-
-Si querés cero exposición residual, después de copiar la clave podés rotarla en Supabase Dashboard cuando consigas acceso. Mientras tanto, el repo queda limpio.
-
-## Archivos a tocar
-
-- **Crear**: `src/server/reveal-service-key.functions.ts`
-- **Editar**: `src/routes/super-admin.users.tsx` (agregar botón + dialog + handler)
-
-## Confirmaciones que necesito antes de ejecutar
-
-- ¿Estás logueado como super admin en el preview? (necesario para que el gate te deje pasar).
-- ¿Confirmás que entendés el riesgo y te comprometés a pedir el borrado inmediato después de copiar?
+Cuando consigas acceso al dashboard de Supabase, **rotá la service role key** (Settings → API → Reset service_role). Lovable Cloud va a reinyectar la nueva automáticamente en el server runtime; vos tenés que actualizarla en tu `.env` local. Esto elimina cualquier riesgo residual del commit `2b5d52c` que contiene el código del revelado en el historial git.

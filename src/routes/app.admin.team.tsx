@@ -168,7 +168,7 @@ function TeamPage() {
       await updateRoleFn({
         data: {
           roleId: editTarget.roleId,
-          role: editForm.role,
+          ...(editTarget.role === "owner" ? {} : { role: editForm.role }),
           branchId: editForm.branchId === "all" ? null : editForm.branchId,
           fullName: editForm.fullName.trim(),
         },
@@ -386,17 +386,24 @@ function TeamPage() {
               <Label className="text-xs">Nombre completo *</Label>
               <Input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} />
             </div>
-            <div>
-              <Label className="text-xs">Rol *</Label>
-              <Select value={editForm.role} onValueChange={(v) => setEditForm({ ...editForm, role: v as AssignableRole })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {ASSIGNABLE.map((r) => (
-                    <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {editTarget?.role === "owner" ? (
+              <div>
+                <Label className="text-xs">Rol</Label>
+                <p className="text-sm mt-1">Dueño (no se puede cambiar)</p>
+              </div>
+            ) : (
+              <div>
+                <Label className="text-xs">Rol *</Label>
+                <Select value={editForm.role} onValueChange={(v) => setEditForm({ ...editForm, role: v as AssignableRole })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {ASSIGNABLE.map((r) => (
+                      <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <Label className="text-xs">Sucursal</Label>
               <Select value={editForm.branchId} onValueChange={(v) => setEditForm({ ...editForm, branchId: v })}>

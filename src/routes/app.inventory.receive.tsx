@@ -223,6 +223,48 @@ function ReceivePage() {
         </div>
       )}
 
+      {drafts.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <ArrowRightLeft className="size-5 text-amber-600" />
+            <h2 className="text-lg font-semibold">
+              En preparación en origen ({drafts.length})
+            </h2>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            La sucursal de origen aún no envió estas transferencias. Recién podrás recibirlas cuando las marquen como enviadas.
+          </p>
+          {drafts.map((t) => (
+            <GlassCard key={t.id} className="p-4 opacity-90">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div>
+                  <div className="font-semibold">
+                    {branchName(t.from_branch_id)} → {branchName(t.to_branch_id)}
+                    <span className="ml-2 text-xs text-amber-600 font-medium">⚠ Pendiente de envío</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Creada: {new Date(t.created_at).toLocaleString("es-AR")}
+                    {t.created_by ? ` · por ${userNames[t.created_by] ?? "—"}` : ""}
+                  </p>
+                  {t.note && <p className="text-xs mt-1">Nota: {t.note}</p>}
+                </div>
+                <Button size="sm" variant="outline" onClick={() => printPending(t)}>
+                  <Printer className="size-4 mr-1" />Remito
+                </Button>
+              </div>
+              <div className="mt-3 space-y-1">
+                {t.items.map((it, idx) => (
+                  <div key={idx} className="text-sm flex justify-between border-b last:border-0 py-1">
+                    <span>{it.product_name}{it.expires_at ? ` (vence ${it.expires_at})` : ""}</span>
+                    <span className="font-medium">{Number(it.qty)}</span>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          ))}
+        </div>
+      )}
+
       <GlassCard className="p-4 space-y-4">
         <div className="grid md:grid-cols-2 gap-3">
           <div>

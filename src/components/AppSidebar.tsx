@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, ShoppingCart, Package, Receipt, Users, Settings,
-  LogOut, Store, Shield, Building2, UserCog, CreditCard, ChevronDown, Warehouse, PackagePlus, ClipboardEdit, ArrowRightLeft, ClipboardList, Boxes,
+  LogOut, Store, Shield, Building2, UserCog, CreditCard, ChevronDown, Warehouse, PackagePlus, ClipboardEdit, ArrowRightLeft, ClipboardList, Boxes, Percent,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useBranch } from "@/lib/branch-context";
@@ -24,6 +24,7 @@ const groups: NavGroup[] = [
     id: "catalogo", label: "Catálogo", items: [
       { to: "/app/products", label: "Productos", icon: Package, module: "products" },
       { to: "/app/customers", label: "Clientes", icon: Users, module: "customers" },
+      { to: "/app/discounts", label: "Descuentos", icon: Percent, module: "discounts" },
     ],
   },
   {

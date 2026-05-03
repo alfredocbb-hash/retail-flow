@@ -24,6 +24,7 @@ import { Route as SuperAdminCompaniesRouteImport } from './routes/super-admin.co
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppProductsRouteImport } from './routes/app.products'
 import { Route as AppPosRouteImport } from './routes/app.pos'
+import { Route as AppDiscountsRouteImport } from './routes/app.discounts'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as AppSalesIndexRouteImport } from './routes/app.sales.index'
@@ -113,6 +114,11 @@ const AppPosRoute = AppPosRouteImport.update({
   path: '/pos',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDiscountsRoute = AppDiscountsRouteImport.update({
+  id: '/discounts',
+  path: '/discounts',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/suspended': typeof SuspendedRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/dashboard': typeof AppDashboardRoute
+  '/app/discounts': typeof AppDiscountsRoute
   '/app/pos': typeof AppPosRoute
   '/app/products': typeof AppProductsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -219,6 +226,7 @@ export interface FileRoutesByTo {
   '/suspended': typeof SuspendedRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/dashboard': typeof AppDashboardRoute
+  '/app/discounts': typeof AppDiscountsRoute
   '/app/pos': typeof AppPosRoute
   '/app/products': typeof AppProductsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -250,6 +258,7 @@ export interface FileRoutesById {
   '/suspended': typeof SuspendedRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/dashboard': typeof AppDashboardRoute
+  '/app/discounts': typeof AppDiscountsRoute
   '/app/pos': typeof AppPosRoute
   '/app/products': typeof AppProductsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/app/customers'
     | '/app/dashboard'
+    | '/app/discounts'
     | '/app/pos'
     | '/app/products'
     | '/app/settings'
@@ -312,6 +322,7 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/app/customers'
     | '/app/dashboard'
+    | '/app/discounts'
     | '/app/pos'
     | '/app/products'
     | '/app/settings'
@@ -342,6 +353,7 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/app/customers'
     | '/app/dashboard'
+    | '/app/discounts'
     | '/app/pos'
     | '/app/products'
     | '/app/settings'
@@ -480,6 +492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/discounts': {
+      id: '/app/discounts'
+      path: '/discounts'
+      fullPath: '/app/discounts'
+      preLoaderRoute: typeof AppDiscountsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/dashboard': {
       id: '/app/dashboard'
       path: '/dashboard'
@@ -577,6 +596,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppCustomersRoute: typeof AppCustomersRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppDiscountsRoute: typeof AppDiscountsRoute
   AppPosRoute: typeof AppPosRoute
   AppProductsRoute: typeof AppProductsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -596,6 +616,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppCustomersRoute: AppCustomersRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppDiscountsRoute: AppDiscountsRoute,
   AppPosRoute: AppPosRoute,
   AppProductsRoute: AppProductsRoute,
   AppSettingsRoute: AppSettingsRoute,

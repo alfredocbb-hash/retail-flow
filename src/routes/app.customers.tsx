@@ -20,8 +20,9 @@ interface Customer {
   document: string | null;
   phone: string | null;
   email: string | null;
+  discount_default: number;
 }
-const empty = { id: "", name: "", document: "", phone: "", email: "" };
+const empty = { id: "", name: "", document: "", phone: "", email: "", discount_default: "0" };
 
 function CustomersPage() {
   const { company } = useAuth();
@@ -46,6 +47,7 @@ function CustomersPage() {
       document: form.document || null,
       phone: form.phone || null,
       email: form.email || null,
+      discount_default: Number(form.discount_default) || 0,
     };
     const { error } = form.id
       ? await supabase.from("customers").update(payload).eq("id", form.id)
@@ -70,6 +72,7 @@ function CustomersPage() {
               <th className="px-4 py-2">Documento</th>
               <th className="px-4 py-2">Teléfono</th>
               <th className="px-4 py-2">Email</th>
+              <th className="px-4 py-2 text-right">Desc. %</th>
               <th></th>
             </tr>
           </thead>
@@ -80,15 +83,16 @@ function CustomersPage() {
                 <td className="px-4 py-2 font-mono text-xs">{c.document}</td>
                 <td className="px-4 py-2">{c.phone}</td>
                 <td className="px-4 py-2 text-muted-foreground">{c.email}</td>
+                <td className="px-4 py-2 text-right font-mono">{Number(c.discount_default ?? 0)}%</td>
                 <td className="px-4 py-2 text-right">
-                  <Button size="icon" variant="ghost" onClick={() => { setForm({ ...c, document: c.document ?? "", phone: c.phone ?? "", email: c.email ?? "" }); setOpen(true); }}>
+                  <Button size="icon" variant="ghost" onClick={() => { setForm({ ...c, document: c.document ?? "", phone: c.phone ?? "", email: c.email ?? "", discount_default: String(c.discount_default ?? 0) }); setOpen(true); }}>
                     <Edit className="size-4" />
                   </Button>
                 </td>
               </tr>
             ))}
             {items.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">Sin clientes</td></tr>
+              <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Sin clientes</td></tr>
             )}
           </tbody>
         </table>
@@ -102,6 +106,11 @@ function CustomersPage() {
             <div><Label>Documento</Label><Input value={form.document} onChange={(e) => setForm({ ...form, document: e.target.value })} /></div>
             <div><Label>Teléfono</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
             <div><Label>Email</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+            <div><Label>Descuento general (%)</Label>
+              <Input type="number" step="0.01" value={form.discount_default}
+                onChange={(e) => setForm({ ...form, discount_default: e.target.value })} />
+              <p className="text-xs text-muted-foreground mt-1">Se aplica automáticamente a todas las ventas de este cliente.</p>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>

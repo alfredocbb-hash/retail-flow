@@ -9,6 +9,12 @@ export interface UserRole {
   company_id: string | null;
 }
 
+export interface RolePermission {
+  role: AppRole;
+  module: string;
+  enabled: boolean;
+}
+
 export interface CompanyInfo {
   id: string;
   name: string;
@@ -28,6 +34,7 @@ interface AuthContextValue {
   isSuperAdmin: boolean;
   isOwner: boolean;
   isCashier: boolean;
+  can: (module: string) => boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -38,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
+  const [permissions, setPermissions] = useState<RolePermission[]>([]);
   const [company, setCompany] = useState<CompanyInfo | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -48,6 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq("user_id", uid);
     const userRoles = (rolesData ?? []) as UserRole[];
     setRoles(userRoles);
+
+    const { data: permsData } = await supabase
+      .from("role_permissions")
+      .select("role, module, enabled");
+    setPermissions((permsData ?? []) as RolePermission[]);
 
     const companyId = userRoles.find((r) => r.company_id)?.company_id;
     if (companyId) {
@@ -107,6 +120,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isOwner = roles.some((r) => r.role === "owner");
   const isCashier = roles.some((r) => r.role === "cashier");
 
+  const can = (module: string): boolean => {
+    if (isSuperAdmin) return true;
+    const userRoleNames = roles.map((r) => r.role);
+    if (userRoleNames.length === 0) return false;
+    return userRoleNames.some((rn) => {
+      const perm = permissions.find((p) => p.role === rn && p.module === module);
+      return perm ? perm.enabled : true;
+    });
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -118,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isSuperAdmin,
         isOwner,
         isCashier,
+        can,
         refresh,
         signOut,
       }}

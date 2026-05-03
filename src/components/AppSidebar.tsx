@@ -10,62 +10,58 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useMemo } from "react";
 
-type Role = "owner" | "cashier";
-interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; roles: readonly Role[] }
+interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; module: string }
 interface NavGroup { id: string; label: string; items: NavItem[] }
 
 const groups: NavGroup[] = [
   {
     id: "operacion", label: "Operación", items: [
-      { to: "/app/pos", label: "Punto de Venta", icon: ShoppingCart, roles: ["owner", "cashier"] },
-      { to: "/app/sales", label: "Ventas", icon: Receipt, roles: ["owner"] },
+      { to: "/app/pos", label: "Punto de Venta", icon: ShoppingCart, module: "pos" },
+      { to: "/app/sales", label: "Ventas", icon: Receipt, module: "sales" },
     ],
   },
   {
     id: "catalogo", label: "Catálogo", items: [
-      { to: "/app/products", label: "Productos", icon: Package, roles: ["owner"] },
-      { to: "/app/customers", label: "Clientes", icon: Users, roles: ["owner", "cashier"] },
+      { to: "/app/products", label: "Productos", icon: Package, module: "products" },
+      { to: "/app/customers", label: "Clientes", icon: Users, module: "customers" },
     ],
   },
   {
     id: "inventario", label: "Inventario", items: [
-      { to: "/app/inventory", label: "Tablero", icon: Boxes, roles: ["owner"] },
-      { to: "/app/inventory/receive", label: "Recepción", icon: PackagePlus, roles: ["owner"] },
-      { to: "/app/inventory/transfers", label: "Transferencias", icon: ArrowRightLeft, roles: ["owner"] },
-      { to: "/app/inventory/adjustments", label: "Ajustes y mermas", icon: ClipboardEdit, roles: ["owner"] },
-      { to: "/app/inventory/count", label: "Conteo físico", icon: ClipboardList, roles: ["owner"] },
+      { to: "/app/inventory", label: "Tablero", icon: Boxes, module: "inventory" },
+      { to: "/app/inventory/receive", label: "Recepción", icon: PackagePlus, module: "inventory_recv" },
+      { to: "/app/inventory/transfers", label: "Transferencias", icon: ArrowRightLeft, module: "inventory_trans" },
+      { to: "/app/inventory/adjustments", label: "Ajustes y mermas", icon: ClipboardEdit, module: "inventory_adj" },
+      { to: "/app/inventory/count", label: "Conteo físico", icon: ClipboardList, module: "inventory_count" },
     ],
   },
   {
     id: "analisis", label: "Análisis", items: [
-      { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["owner"] },
+      { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, module: "dashboard" },
     ],
   },
   {
     id: "admin", label: "Administración", items: [
-      { to: "/app/admin/company", label: "Mi empresa", icon: Building2, roles: ["owner"] },
-      { to: "/app/admin/branches", label: "Sucursales", icon: Warehouse, roles: ["owner"] },
-      { to: "/app/admin/team", label: "Equipo", icon: UserCog, roles: ["owner"] },
-      { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, roles: ["owner"] },
-      { to: "/app/settings", label: "Configuración", icon: Settings, roles: ["owner"] },
+      { to: "/app/admin/company", label: "Mi empresa", icon: Building2, module: "admin_company" },
+      { to: "/app/admin/branches", label: "Sucursales", icon: Warehouse, module: "admin_branches" },
+      { to: "/app/admin/team", label: "Equipo", icon: UserCog, module: "admin_team" },
+      { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, module: "admin_subs" },
+      { to: "/app/settings", label: "Configuración", icon: Settings, module: "admin_settings" },
     ],
   },
 ];
 
 export function AppSidebar() {
-  const { company, isOwner, isCashier, isSuperAdmin, signOut, user } = useAuth();
+  const { company, isSuperAdmin, signOut, user, can } = useAuth();
   const { branches, activeBranch, setActiveBranchId } = useBranch();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const allowed = (roles: readonly Role[]) =>
-    (isOwner && roles.includes("owner")) || (isCashier && roles.includes("cashier"));
-
   const visibleGroups = useMemo(() =>
-    groups.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.roles)) }))
+    groups.map((g) => ({ ...g, items: g.items.filter((i) => can(i.module)) }))
           .filter((g) => g.items.length > 0)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  , [isOwner, isCashier]);
+  , [can]);
 
   const initialOpen = useMemo(() => {
     const o: Record<string, boolean> = {};

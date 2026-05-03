@@ -17,6 +17,7 @@ import { Route as BootstrapRouteImport } from './routes/bootstrap'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SuperAdminUsersRouteImport } from './routes/super-admin.users'
+import { Route as SuperAdminPermissionsRouteImport } from './routes/super-admin.permissions'
 import { Route as SuperAdminLogsRouteImport } from './routes/super-admin.logs'
 import { Route as SuperAdminDashboardRouteImport } from './routes/super-admin.dashboard'
 import { Route as SuperAdminCompaniesRouteImport } from './routes/super-admin.companies'
@@ -75,6 +76,11 @@ const IndexRoute = IndexRouteImport.update({
 const SuperAdminUsersRoute = SuperAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
+  getParentRoute: () => SuperAdminRoute,
+} as any)
+const SuperAdminPermissionsRoute = SuperAdminPermissionsRouteImport.update({
+  id: '/permissions',
+  path: '/permissions',
   getParentRoute: () => SuperAdminRoute,
 } as any)
 const SuperAdminLogsRoute = SuperAdminLogsRouteImport.update({
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
+  '/super-admin/permissions': typeof SuperAdminPermissionsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
@@ -218,6 +225,7 @@ export interface FileRoutesByTo {
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
+  '/super-admin/permissions': typeof SuperAdminPermissionsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
@@ -248,6 +256,7 @@ export interface FileRoutesById {
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
+  '/super-admin/permissions': typeof SuperAdminPermissionsRoute
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
@@ -279,6 +288,7 @@ export interface FileRouteTypes {
     | '/super-admin/companies'
     | '/super-admin/dashboard'
     | '/super-admin/logs'
+    | '/super-admin/permissions'
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/super-admin/companies'
     | '/super-admin/dashboard'
     | '/super-admin/logs'
+    | '/super-admin/permissions'
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
@@ -337,6 +348,7 @@ export interface FileRouteTypes {
     | '/super-admin/companies'
     | '/super-admin/dashboard'
     | '/super-admin/logs'
+    | '/super-admin/permissions'
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
@@ -417,6 +429,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/super-admin/users'
       preLoaderRoute: typeof SuperAdminUsersRouteImport
+      parentRoute: typeof SuperAdminRoute
+    }
+    '/super-admin/permissions': {
+      id: '/super-admin/permissions'
+      path: '/permissions'
+      fullPath: '/super-admin/permissions'
+      preLoaderRoute: typeof SuperAdminPermissionsRouteImport
       parentRoute: typeof SuperAdminRoute
     }
     '/super-admin/logs': {
@@ -599,6 +618,7 @@ interface SuperAdminRouteChildren {
   SuperAdminCompaniesRoute: typeof SuperAdminCompaniesRoute
   SuperAdminDashboardRoute: typeof SuperAdminDashboardRoute
   SuperAdminLogsRoute: typeof SuperAdminLogsRoute
+  SuperAdminPermissionsRoute: typeof SuperAdminPermissionsRoute
   SuperAdminUsersRoute: typeof SuperAdminUsersRoute
 }
 
@@ -606,6 +626,7 @@ const SuperAdminRouteChildren: SuperAdminRouteChildren = {
   SuperAdminCompaniesRoute: SuperAdminCompaniesRoute,
   SuperAdminDashboardRoute: SuperAdminDashboardRoute,
   SuperAdminLogsRoute: SuperAdminLogsRoute,
+  SuperAdminPermissionsRoute: SuperAdminPermissionsRoute,
   SuperAdminUsersRoute: SuperAdminUsersRoute,
 }
 

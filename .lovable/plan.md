@@ -1,113 +1,112 @@
-# Plan: Módulo de Inventario por sucursal
+# Permisos por rol gestionados por super-admin
 
-Implementación incremental sobre la base ya existente (`branches` + `branch_stock`). Cada sub-fase es entregable por separado.
+Hoy los permisos están **hardcodeados** en `AppSidebar` y `MobileNav` con `roles: ["owner", "cashier"]` por item. El super-admin no puede cambiarlos. Vamos a moverlos a base de datos, con una matriz por módulo editable desde el panel super-admin.
 
 ## Modelo
 
-Toda alteración de `branch_stock` queda registrada en `stock_movements` (kardex). La actualización de stock + el registro del movimiento se hacen en un único server function (`apply-stock-movement`) para garantizar consistencia.
+Definimos **módulos** (no rutas individuales) para que la UI de configuración sea simple. Cada item del sidebar pertenece a un módulo.
+
+Módulos iniciales:
 
 ```text
-branch_stock        ──┐
-                      ├── escritos SOLO desde apply-stock-movement
-stock_movements     ──┘   (también desde process-sale para type=sale)
+pos              — Punto de venta
+sales            — Historial de ventas
+products         — Productos / catálogo
+customers        — Clientes
+inventory        — Tablero de inventario
+inventory_recv   — Recepción de mercadería
+inventory_trans  — Transferencias
+inventory_adj    — Ajustes y mermas
+inventory_count  — Conteo físico
+dashboard        — Dashboard analítico
+admin_company    — Mi empresa
+admin_branches   — Sucursales
+admin_team       — Equipo
+admin_subs       — Suscripción
+admin_settings   — Configuración
+invoicing        — Emisión de comprobantes A/B/C
 ```
 
-## Sub-fase A — Movimientos y recepción de mercadería
+`super_admin` siempre puede todo (no se gestiona desde la matriz).
 
-**Tablas nuevas**
-- `stock_movements` (id, company_id, branch_id, product_id, type, qty signed, unit_cost, expires_at nullable, related_id nullable, related_type nullable, note, created_by, created_at).
-  - `type` enum: `initial | purchase | sale | transfer_in | transfer_out | adjustment | loss | count_adjustment`.
-- RLS: visibles/editables por miembros de la `company_id` (vía join a `branches`).
+## Migración
 
-**Server function** `src/server/inventory.functions.ts`
-- `applyStockMovement({ branch_id, product_id, type, qty, unit_cost?, expires_at?, note? })`
-  - Valida que la sucursal pertenezca a la empresa del usuario.
-  - Upsert en `branch_stock` (clave `branch_id+product_id+expires_at`) sumando `qty` (puede ser negativo).
-  - Inserta fila en `stock_movements`.
-  - Bloquea ir a stock negativo en tipos de salida.
-- Adaptar `process-sale.functions.ts` para emitir `stock_movements` tipo `sale` por cada lote tomado (con `related_id = sale.id`).
+Tabla **`role_permissions`** con valores por defecto:
 
-**UI** `/app/inventory/receive`
-- Formulario: selector de sucursal (default activa), búsqueda/escaneo de productos, qty, costo unitario, vencimiento opcional, nota.
-- Carrito de líneas y botón "Confirmar recepción" → llama `applyStockMovement` por cada línea con `type=purchase`.
+```text
+id           uuid pk
+role         app_role  ('owner' | 'cashier')
+module       text
+enabled      boolean
+updated_at   timestamptz
+UNIQUE (role, module)
+```
 
-## Sub-fase B — Transferencias entre sucursales
+Seed inicial:
+- `owner` → todos los módulos `enabled = true`.
+- `cashier` → solo `pos`, `customers` `enabled = true`. Resto `false`.
 
-**Tablas**
-- `stock_transfers` (id, company_id, from_branch_id, to_branch_id, status `draft|in_transit|received|cancelled`, created_by, sent_at, received_at, note).
-- `stock_transfer_items` (id, transfer_id, product_id, qty, expires_at nullable).
+RLS:
+- `SELECT` para todos los `authenticated` (necesario para que el sidebar lea sus permisos).
+- `ALL` solo si `is_super_admin(auth.uid())`.
 
-**Server functions**
-- `createTransfer` → guarda draft.
-- `sendTransfer(id)` → valida stock en origen, descuenta `branch_stock` en origen y crea `stock_movements` tipo `transfer_out`. Estado `in_transit`.
-- `receiveTransfer(id)` → suma `branch_stock` en destino y crea `transfer_in`. Estado `received`.
-- `cancelTransfer(id)` → solo si `draft` o `in_transit` (en este último caso revierte el `transfer_out`).
+Función `has_module_access(_role, _module)` que devuelve `enabled`. Default `true` si la fila no existe (fallback seguro para módulos nuevos hasta que se le configure).
 
-**UI** `/app/inventory/transfers`
-- Lista filtrable por estado y sucursal.
-- Modal de creación: origen, destino, items.
-- Acciones contextuales: Enviar, Recibir, Cancelar.
+## Backend
 
-## Sub-fase C — Ajustes y mermas
+`src/server/permissions.functions.ts` con dos server functions:
 
-**UI** `/app/inventory/adjustments`
-- Form simple: producto + sucursal + lote (si tiene) + cantidad signed + motivo (rotura, vencido, robo, ajuste manual, otro).
-- Llama `applyStockMovement` con `type=adjustment` o `type=loss`.
+- `listRolePermissions()` — devuelve la matriz completa (solo super-admin).
+- `updateRolePermission({ role, module, enabled })` — upsert, registra `updated_at`. Solo super-admin.
 
-## Sub-fase D — Toma de inventario / conteo físico
+## Frontend
 
-**Tablas**
-- `inventory_counts` (id, company_id, branch_id, status `open|closed`, note, created_by, created_at, closed_at, closed_by).
-- `inventory_count_items` (id, count_id, product_id, expires_at nullable, expected_qty, counted_qty nullable, diff generated).
+### 1. Hook + contexto de permisos
 
-**Flujo**
-1. Crear sesión: elegís sucursal + (opcional) categoría → genera filas con `expected_qty` snapshot del `branch_stock` actual.
-2. Operario carga `counted_qty` por línea (UI optimizada para escaneo: scan → enfoca input qty).
-3. Cerrar sesión: por cada línea con diferencia, generar `applyStockMovement` tipo `count_adjustment` con la diff y `related_id = count_id`. Estado `closed`.
+`src/lib/permissions.ts`:
+- Carga `role_permissions` una vez al loguearse (junto con roles).
+- Expone `can(module: string): boolean` en `useAuth()`.
+- `super_admin` siempre devuelve `true`.
 
-**UI** `/app/inventory/count`
-- Lista de sesiones (abiertas / cerradas).
-- Detalle: tabla editable, contador "X de Y contados", resumen de diferencias y valorización antes de cerrar.
+### 2. Refactor sidebar/nav
 
-## Sub-fase E — Tablero y reportes
+`AppSidebar.tsx` y `MobileNav.tsx`:
+- Cambiar `roles: ["owner"]` por `module: "inventory_recv"` en cada item.
+- Filtrar items con `can(item.module)` en lugar de chequear roles hardcodeados.
 
-**UI** `/app/inventory` (tablero principal de la sucursal activa)
-- Tarjetas: stock total valorizado (Σ `stock × último unit_cost`), nº SKUs activos, productos bajo mínimo, próximos a vencer (≤30 días).
-- Tabla de productos con stock por sucursal, filtro por categoría/búsqueda, badges de "bajo mínimo" y "vence pronto".
-- Botón "Kardex" por producto → modal/route con últimos N `stock_movements` (entrada-salida-saldo acumulado).
+### 3. Guards de ruta
 
-**Reportes** (en `/app/inventory/reports`)
-- Kardex por producto/sucursal exportable a CSV.
-- Valorización de inventario por sucursal.
-- Mermas del período (sumatoria `loss + count_adjustment` negativos × costo).
+En `src/routes/app.tsx` (layout autenticado) agregar mapping `path → module` y, si la ruta actual no está permitida, redirigir a la primera permitida o mostrar "Sin acceso".
 
-## Navegación
+### 4. Pantalla nueva: `/super-admin/permissions`
 
-- Nuevo grupo "Inventario" en `AppSidebar` con sub-items: Tablero, Recepción, Transferencias, Ajustes, Conteo, Reportes.
-- Todas las pantallas usan la sucursal activa del `BranchContext` ya existente.
+Tabla con filas = módulos y columnas = roles (`owner`, `cashier`):
+
+```text
+                       owner   cashier
+Punto de venta           ✓        ✓
+Historial de ventas      ✓        □
+Productos                ✓        □
+…
+```
+
+Cada celda es un `Switch` que llama `updateRolePermission` al toggle, con feedback optimista y `toast`. Botones "Marcar todo / Desmarcar todo" por columna. Botón "Restaurar valores por defecto".
+
+Agregar item al `SuperAdminSidebar`.
 
 ## Detalles técnicos
 
-- **Migraciones**:
-  1. Crear enum `stock_movement_type` y tabla `stock_movements` + RLS + índices `(branch_id, product_id, created_at desc)`.
-  2. Crear `stock_transfers` + `stock_transfer_items` + RLS.
-  3. Crear `inventory_counts` + `inventory_count_items` + RLS + columna generada `diff = counted_qty - expected_qty`.
-  4. Backfill: por cada fila actual de `branch_stock` con stock>0, insertar un `stock_movements` tipo `initial` para tener kardex desde el día 0.
+- **Carga de permisos en sesión**: extender `loadUserData` en `auth-context.tsx` para traer también la matriz; cachearla en estado.
+- **Realtime opcional**: si querés que cambios del super-admin se reflejen sin re-login, suscribirse a `role_permissions` con Supabase Realtime e invalidar.
+- **Granularidad**: módulos > rutas. Un módulo puede agrupar varias rutas (ej: `inventory` cubre `/app/inventory` y `/app/inventory/reports`). Si en el futuro hace falta más fino, agregamos sub-módulos sin migrar la matriz.
+- **Acciones dentro de una página** (ej: "puede eliminar productos") quedan **fuera de scope** — esto es solo navegación / acceso a módulo. Si lo querés también, lo manejamos en una segunda fase agregando una columna `actions text[]` por permiso.
 
-- **Server functions** todas en `src/server/inventory.functions.ts` con `requireSupabaseAuth`. Lógica compartida (resolver branch+company, validar pertenencia) en `src/server/inventory.server.ts`.
+## Orden de entrega
 
-- **process-sale**: agregar inserts a `stock_movements` dentro del mismo flujo, con `related_id = sale.id` y `related_type = 'sale'`.
+1. Migración + seed + RPC `has_module_access`.
+2. `permissions.functions.ts` + extender `auth-context` con `can()`.
+3. Refactor `AppSidebar` y `MobileNav` a basado en módulos.
+4. Pantalla `/super-admin/permissions` con la matriz.
+5. Guard en `app.tsx` para rutas accedidas por URL directa.
 
-- **RLS**: patrón ya usado en `branch_stock` (join a `branches` con `get_user_company(auth.uid())`).
-
-- **Tipado**: tras cada migración se regenera `src/integrations/supabase/types.ts` automáticamente.
-
-## Orden sugerido de entrega
-
-1. **A** (Movimientos + Recepción) → desbloquea cargar stock real y deja el kardex base.
-2. **C** (Ajustes) → es chiquito y muy útil.
-3. **B** (Transferencias) → para empresas con varias sucursales.
-4. **D** (Conteo físico).
-5. **E** (Tablero y reportes).
-
-¿Arrancamos por la **Sub-fase A**?
+¿Avanzo con todo esto, o querés ajustar el alcance (por ejemplo, agregar permisos de acción además de módulo, o dejar realtime para después)?

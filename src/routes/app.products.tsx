@@ -27,6 +27,8 @@ interface Product {
   stock: number;
   min_stock: number;
   active: boolean;
+  unit: string;
+  volume_m3: number;
 }
 
 const empty = {
@@ -39,6 +41,8 @@ const empty = {
   sale_price: "0",
   stock: "0",
   min_stock: "0",
+  unit: "unidad",
+  volume_m3: "0",
 };
 
 function ProductsPage() {
@@ -76,6 +80,8 @@ function ProductsPage() {
       sale_price: String(p.sale_price),
       stock: String(p.stock),
       min_stock: String(p.min_stock),
+      unit: p.unit ?? "unidad",
+      volume_m3: String(p.volume_m3 ?? 0),
     });
     setOpen(true);
   };
@@ -92,6 +98,8 @@ function ProductsPage() {
       sale_price: Number(form.sale_price) || 0,
       stock: Number(form.stock) || 0,
       min_stock: Number(form.min_stock) || 0,
+      unit: form.unit || "unidad",
+      volume_m3: Number(form.volume_m3) || 0,
     };
     const { error } = form.id
       ? await supabase.from("products").update(payload).eq("id", form.id)

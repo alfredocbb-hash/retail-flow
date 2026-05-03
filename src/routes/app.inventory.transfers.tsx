@@ -12,10 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/GlassCard";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRightLeft, Plus, Trash2, Send, PackageCheck, X } from "lucide-react";
+import { ArrowRightLeft, Plus, Trash2, Send, PackageCheck, X, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { printTransfer } from "@/lib/print-transfer";
-import { Printer } from "lucide-react";
 
 export const Route = createFileRoute("/app/inventory/transfers")({
   component: TransfersPage,

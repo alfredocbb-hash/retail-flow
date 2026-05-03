@@ -11,7 +11,7 @@ export const Route = createFileRoute("/super-admin/permissions")({
   component: PermissionsPage,
 });
 
-type Role = "owner" | "cashier";
+type Role = "owner" | "admin" | "supervisor" | "cashier" | "stocker";
 
 const MODULES: { key: string; label: string; group: string }[] = [
   { group: "Operación", key: "pos", label: "Punto de venta" },
@@ -34,7 +34,10 @@ const MODULES: { key: string; label: string; group: string }[] = [
 
 const ROLES: { key: Role; label: string }[] = [
   { key: "owner", label: "Dueño" },
+  { key: "admin", label: "Administración" },
+  { key: "supervisor", label: "Supervisor" },
   { key: "cashier", label: "Cajero" },
+  { key: "stocker", label: "Repositor" },
 ];
 
 function PermissionsPage() {

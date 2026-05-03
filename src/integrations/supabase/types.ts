@@ -123,6 +123,7 @@ export type Database = {
           subscription_status: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at: string | null
           updated_at: string
+          user_limit: number
         }
         Insert: {
           condicion_iva?: string | null
@@ -140,6 +141,7 @@ export type Database = {
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at?: string | null
           updated_at?: string
+          user_limit?: number
         }
         Update: {
           condicion_iva?: string | null
@@ -157,6 +159,7 @@ export type Database = {
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
           trial_ends_at?: string | null
           updated_at?: string
+          user_limit?: number
         }
         Relationships: []
       }
@@ -924,6 +927,7 @@ export type Database = {
     }
     Functions: {
       company_is_active: { Args: { _company_id: string }; Returns: boolean }
+      company_user_count: { Args: { _company_id: string }; Returns: number }
       find_user_id_by_email: { Args: { _email: string }; Returns: string }
       get_company_users: {
         Args: { _company_id: string }
@@ -980,7 +984,13 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "super_admin" | "owner" | "cashier"
+      app_role:
+        | "super_admin"
+        | "owner"
+        | "cashier"
+        | "admin"
+        | "supervisor"
+        | "stocker"
       branch_type: "retail" | "warehouse"
       count_status: "open" | "closed"
       payment_method: "cash" | "debit"
@@ -1123,7 +1133,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["super_admin", "owner", "cashier"],
+      app_role: [
+        "super_admin",
+        "owner",
+        "cashier",
+        "admin",
+        "supervisor",
+        "stocker",
+      ],
       branch_type: ["retail", "warehouse"],
       count_status: ["open", "closed"],
       payment_method: ["cash", "debit"],

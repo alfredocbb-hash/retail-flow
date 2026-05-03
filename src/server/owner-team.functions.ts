@@ -1,0 +1,142 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+
+type AuthedClient = SupabaseClient<Database>;
+
+const ALLOWED_ROLES = ["admin", "supervisor", "cashier", "stocker"] as const;
+type AllowedRole = (typeof ALLOWED_ROLES)[number];
+
+async function assertOwnerCompany(supabase: AuthedClient, callerId: string): Promise<string> {
+  const { data: companyId, error: cErr } = await supabase.rpc("get_user_company", { _user_id: callerId });
+  if (cErr || !companyId) throw new Error("No se pudo determinar tu empresa.");
+  const { data: ok, error: rErr } = await supabase.rpc("user_has_company_role", {
+    _user_id: callerId, _company_id: companyId, _role: "owner",
+  });
+  if (rErr) throw new Error("No se pudo verificar tu rol.");
+  if (!ok) throw new Error("Solo el dueño puede gestionar el equipo.");
+  return companyId as string;
+}
+
+const CreateSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(255),
+  password: z.string().min(8).max(128),
+  fullName: z.string().trim().min(1).max(120),
+  role: z.enum(ALLOWED_ROLES),
+});
+
+export const ownerCreateTeamUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => CreateSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId: callerId } = context;
+    const companyId = await assertOwnerCompany(supabase, callerId);
+
+    // Cupo
+    const [{ data: company, error: companyErr }, { data: count, error: countErr }] = await Promise.all([
+      supabase.from("companies").select("user_limit, name").eq("id", companyId).maybeSingle(),
+      supabase.rpc("company_user_count", { _company_id: companyId }),
+    ]);
+    if (companyErr || !company) throw new Error("No se pudo leer la empresa.");
+    if (countErr) throw new Error("No se pudo contar usuarios.");
+    const limit = company.user_limit ?? 3;
+    const current = (count as number) ?? 0;
+
+    // Buscar si el email ya existe (vía admin: list por filtro)
+    let targetUserId: string | null = null;
+    try {
+      const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      const found = list?.users.find((u) => (u.email ?? "").toLowerCase() === data.email);
+      targetUserId = found?.id ?? null;
+    } catch {
+      targetUserId = null;
+    }
+
+    if (!targetUserId) {
+      // Verificación de cupo solo cuando se crea uno nuevo (suma al equipo)
+      if (current >= limit) {
+        throw new Error(`Alcanzaste el límite de ${limit} usuarios. Pedile al administrador que lo amplíe.`);
+      }
+      const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
+        email: data.email,
+        password: data.password,
+        email_confirm: true,
+        user_metadata: { full_name: data.fullName },
+      });
+      if (createErr || !created.user) throw new Error(createErr?.message ?? "No se pudo crear el usuario.");
+      targetUserId = created.user.id;
+      // asegurar profile (trigger lo crea, pero forzamos full_name)
+      await supabaseAdmin.from("profiles").upsert({ id: targetUserId, full_name: data.fullName });
+    } else {
+      // Si ya existe pero no pertenece a la empresa, también consume cupo
+      const { data: alreadyMember } = await supabase
+        .from("user_roles").select("id").eq("user_id", targetUserId).eq("company_id", companyId).limit(1);
+      if (!alreadyMember || alreadyMember.length === 0) {
+        if (current >= limit) {
+          throw new Error(`Alcanzaste el límite de ${limit} usuarios. Pedile al administrador que lo amplíe.`);
+        }
+      }
+      // Reset de clave (el dueño quiso enviar clave manual)
+      await supabaseAdmin.auth.admin.updateUserById(targetUserId, { password: data.password });
+    }
+
+    // Insertar rol (idempotente)
+    const { error: insErr } = await supabase
+      .from("user_roles")
+      .insert({ user_id: targetUserId, company_id: companyId, role: data.role });
+    if (insErr && !/duplicate|unique/i.test(insErr.message)) {
+      throw new Error(insErr.message);
+    }
+
+    return { ok: true as const, userId: targetUserId };
+  });
+
+const UpdateRoleSchema = z.object({
+  roleId: z.string().uuid(),
+  role: z.enum(ALLOWED_ROLES),
+});
+
+export const ownerUpdateTeamRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => UpdateRoleSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId: callerId } = context;
+    const companyId = await assertOwnerCompany(supabase, callerId);
+    const { error } = await supabase
+      .from("user_roles")
+      .update({ role: data.role })
+      .eq("id", data.roleId)
+      .eq("company_id", companyId);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
+const SetPwSchema = z.object({
+  targetUserId: z.string().uuid(),
+  password: z.string().min(8).max(128),
+});
+
+export const ownerSetTeamPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => SetPwSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId: callerId } = context;
+    const companyId = await assertOwnerCompany(supabase, callerId);
+
+    // Verificar que el target pertenece a la empresa y NO es owner ni super_admin
+    const { data: roles, error: rErr } = await supabase
+      .from("user_roles").select("role, company_id")
+      .eq("user_id", data.targetUserId);
+    if (rErr) throw new Error(rErr.message);
+    const inCompany = (roles ?? []).some((r) => r.company_id === companyId);
+    const isProtected = (roles ?? []).some((r) => r.role === "owner" || r.role === "super_admin");
+    if (!inCompany) throw new Error("Ese usuario no pertenece a tu empresa.");
+    if (isProtected) throw new Error("No podés modificar la clave de un dueño o super admin.");
+
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.targetUserId, { password: data.password });
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });

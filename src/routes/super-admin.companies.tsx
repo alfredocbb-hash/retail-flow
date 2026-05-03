@@ -25,6 +25,7 @@ interface Company {
   subscription_status: "active" | "inactive" | "trial";
   plan_type: "basic" | "pro" | "enterprise";
   created_at: string;
+  user_limit: number;
 }
 
 function CompaniesPage() {
@@ -32,12 +33,13 @@ function CompaniesPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", contact_email: "", plan_type: "basic" as Company["plan_type"] });
+  const [form, setForm] = useState({ name: "", contact_email: "", plan_type: "basic" as Company["plan_type"], user_limit: 3 });
   const [editing, setEditing] = useState<Company | null>(null);
   const [editForm, setEditForm] = useState({
     name: "", contact_email: "", logo_url: "",
     plan_type: "basic" as Company["plan_type"],
     subscription_status: "trial" as Company["subscription_status"],
+    user_limit: 3,
   });
   const [usersFor, setUsersFor] = useState<Company | null>(null);
   const [companyUsers, setCompanyUsers] = useState<Array<{ roleId: string; userId: string; role: string; fullName: string | null; email: string | null }>>([]);
@@ -111,6 +113,7 @@ function CompaniesPage() {
     setEditForm({
       name: c.name, contact_email: c.contact_email ?? "", logo_url: c.logo_url ?? "",
       plan_type: c.plan_type, subscription_status: c.subscription_status,
+      user_limit: c.user_limit ?? 3,
     });
   };
 
@@ -121,6 +124,7 @@ function CompaniesPage() {
       name: editForm.name, contact_email: editForm.contact_email || null,
       logo_url: editForm.logo_url || null, plan_type: editForm.plan_type,
       subscription_status: editForm.subscription_status,
+      user_limit: Math.max(1, Math.floor(editForm.user_limit || 1)),
     }).eq("id", editing.id);
     if (error) { toast.error(error.message); return; }
     if (statusChanged) {
@@ -157,11 +161,12 @@ function CompaniesPage() {
     const { error } = await supabase.from("companies").insert({
       name: form.name, contact_email: form.contact_email || null,
       plan_type: form.plan_type, subscription_status: "trial",
+      user_limit: Math.max(1, Math.floor(form.user_limit || 1)),
     }).select().single();
     if (error) { toast.error(error.message); return; }
     toast.success("Empresa creada. Asigná los usuarios.");
     setOpen(false);
-    setForm({ name: "", contact_email: "", plan_type: "basic" });
+    setForm({ name: "", contact_email: "", plan_type: "basic", user_limit: 3 });
     load();
   };
 
@@ -214,6 +219,8 @@ function CompaniesPage() {
                   c.subscription_status === "trial" ? "text-warning" : "text-destructive"
                 }`}>{c.subscription_status}</span>
               </div>
+              <Label className="text-xs">Usuarios</Label>
+              <span className="text-xs font-mono text-muted-foreground">Límite: {c.user_limit ?? 3}</span>
             </div>
           </GlassCard>
         ))}
@@ -236,6 +243,11 @@ function CompaniesPage() {
                   <SelectItem value="enterprise">Enterprise</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div>
+              <Label>Límite de usuarios</Label>
+              <Input type="number" min={1} value={form.user_limit}
+                onChange={(e) => setForm({ ...form, user_limit: parseInt(e.target.value) || 1 })} />
             </div>
           </div>
           <DialogFooter>
@@ -273,6 +285,11 @@ function CompaniesPage() {
                   <SelectItem value="inactive">Inactive</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div>
+              <Label>Límite de usuarios</Label>
+              <Input type="number" min={1} value={editForm.user_limit}
+                onChange={(e) => setEditForm({ ...editForm, user_limit: parseInt(e.target.value) || 1 })} />
             </div>
           </div>
           <DialogFooter>

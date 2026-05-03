@@ -91,7 +91,7 @@ function TeamPage() {
       supabase.from("companies").select("user_limit").eq("id", company.id).maybeSingle(),
     ]);
     if (error) toast.error(error.message);
-    else setMembers((rows ?? []).map((r: { role_id: string; user_id: string; role: string; full_name: string | null; email: string | null; created_at: string; branch_id: string | null; branch_name: string | null }) => ({
+    else setMembers(((rows ?? []) as unknown as Array<{ role_id: string; user_id: string; role: string; full_name: string | null; email: string | null; created_at: string; branch_id: string | null; branch_name: string | null }>).map((r: { role_id: string; user_id: string; role: string; full_name: string | null; email: string | null; created_at: string; branch_id: string | null; branch_name: string | null }) => ({
       roleId: r.role_id, userId: r.user_id, role: r.role,
       fullName: r.full_name, email: r.email, createdAt: r.created_at,
       branchId: r.branch_id, branchName: r.branch_name,

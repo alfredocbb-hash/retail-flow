@@ -207,6 +207,83 @@ export type Database = {
           },
         ]
       }
+      inventory_count_items: {
+        Row: {
+          count_id: string
+          counted_qty: number | null
+          diff: number | null
+          expected_qty: number
+          expires_at: string | null
+          id: string
+          product_id: string
+          product_name: string
+        }
+        Insert: {
+          count_id: string
+          counted_qty?: number | null
+          diff?: number | null
+          expected_qty?: number
+          expires_at?: string | null
+          id?: string
+          product_id: string
+          product_name: string
+        }
+        Update: {
+          count_id?: string
+          counted_qty?: number | null
+          diff?: number | null
+          expected_qty?: number
+          expires_at?: string | null
+          id?: string
+          product_id?: string
+          product_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_count_items_count_id_fkey"
+            columns: ["count_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_counts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_counts: {
+        Row: {
+          branch_id: string
+          closed_at: string | null
+          closed_by: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          status: Database["public"]["Enums"]["count_status"]
+        }
+        Insert: {
+          branch_id: string
+          closed_at?: string | null
+          closed_by?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          status?: Database["public"]["Enums"]["count_status"]
+        }
+        Update: {
+          branch_id?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          status?: Database["public"]["Enums"]["count_status"]
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           active: boolean
@@ -694,6 +771,7 @@ export type Database = {
     Enums: {
       app_role: "super_admin" | "owner" | "cashier"
       branch_type: "retail" | "warehouse"
+      count_status: "open" | "closed"
       payment_method: "cash" | "debit"
       plan_type: "basic" | "pro" | "enterprise"
       stock_movement_type:
@@ -836,6 +914,7 @@ export const Constants = {
     Enums: {
       app_role: ["super_admin", "owner", "cashier"],
       branch_type: ["retail", "warehouse"],
+      count_status: ["open", "closed"],
       payment_method: ["cash", "debit"],
       plan_type: ["basic", "pro", "enterprise"],
       stock_movement_type: [

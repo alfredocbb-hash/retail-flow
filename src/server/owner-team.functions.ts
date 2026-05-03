@@ -8,7 +8,6 @@ import type { Database } from "@/integrations/supabase/types";
 type AuthedClient = SupabaseClient<Database>;
 
 const ALLOWED_ROLES = ["admin", "supervisor", "cashier", "stocker"] as const;
-type AllowedRole = (typeof ALLOWED_ROLES)[number];
 
 async function assertOwnerCompany(supabase: AuthedClient, callerId: string): Promise<string> {
   const { data: companyId, error: cErr } = await supabase.rpc("get_user_company", { _user_id: callerId });
@@ -21,11 +20,18 @@ async function assertOwnerCompany(supabase: AuthedClient, callerId: string): Pro
   return companyId as string;
 }
 
+async function assertBranchInCompany(supabase: AuthedClient, branchId: string | null, companyId: string) {
+  if (!branchId) return;
+  const { data: br } = await supabase.from("branches").select("id").eq("id", branchId).eq("company_id", companyId).maybeSingle();
+  if (!br) throw new Error("La sucursal seleccionada no pertenece a tu empresa.");
+}
+
 const CreateSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
   password: z.string().min(8).max(128),
   fullName: z.string().trim().min(1).max(120),
   role: z.enum(ALLOWED_ROLES),
+  branchId: z.string().uuid().nullable().optional(),
 });
 
 export const ownerCreateTeamUser = createServerFn({ method: "POST" })
@@ -34,8 +40,9 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId: callerId } = context;
     const companyId = await assertOwnerCompany(supabase, callerId);
+    const branchId = data.branchId ?? null;
+    await assertBranchInCompany(supabase, branchId, companyId);
 
-    // Cupo
     const [{ data: company, error: companyErr }, { data: count, error: countErr }] = await Promise.all([
       supabase.from("companies").select("user_limit, name").eq("id", companyId).maybeSingle(),
       supabase.rpc("company_user_count", { _company_id: companyId }),
@@ -45,7 +52,6 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
     const limit = company.user_limit ?? 3;
     const current = (count as number) ?? 0;
 
-    // Buscar si el email ya existe (vía admin: list por filtro)
     let targetUserId: string | null = null;
     try {
       const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
@@ -56,7 +62,6 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
     }
 
     if (!targetUserId) {
-      // Verificación de cupo solo cuando se crea uno nuevo (suma al equipo)
       if (current >= limit) {
         throw new Error(`Alcanzaste el límite de ${limit} usuarios. Pedile al administrador que lo amplíe.`);
       }
@@ -68,10 +73,8 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
       });
       if (createErr || !created.user) throw new Error(createErr?.message ?? "No se pudo crear el usuario.");
       targetUserId = created.user.id;
-      // asegurar profile (trigger lo crea, pero forzamos full_name)
       await supabaseAdmin.from("profiles").upsert({ id: targetUserId, full_name: data.fullName });
     } else {
-      // Si ya existe pero no pertenece a la empresa, también consume cupo
       const { data: alreadyMember } = await supabase
         .from("user_roles").select("id").eq("user_id", targetUserId).eq("company_id", companyId).limit(1);
       if (!alreadyMember || alreadyMember.length === 0) {
@@ -79,14 +82,13 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
           throw new Error(`Alcanzaste el límite de ${limit} usuarios. Pedile al administrador que lo amplíe.`);
         }
       }
-      // Reset de clave (el dueño quiso enviar clave manual)
       await supabaseAdmin.auth.admin.updateUserById(targetUserId, { password: data.password });
     }
 
-    // Insertar rol (idempotente)
+    const insertRow = { user_id: targetUserId, company_id: companyId, role: data.role, branch_id: branchId };
     const { error: insErr } = await supabase
       .from("user_roles")
-      .insert({ user_id: targetUserId, company_id: companyId, role: data.role });
+      .insert(insertRow as unknown as Database["public"]["Tables"]["user_roles"]["Insert"]);
     if (insErr && !/duplicate|unique/i.test(insErr.message)) {
       throw new Error(insErr.message);
     }
@@ -97,6 +99,7 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
 const UpdateRoleSchema = z.object({
   roleId: z.string().uuid(),
   role: z.enum(ALLOWED_ROLES),
+  branchId: z.string().uuid().nullable().optional(),
 });
 
 export const ownerUpdateTeamRole = createServerFn({ method: "POST" })
@@ -105,9 +108,14 @@ export const ownerUpdateTeamRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId: callerId } = context;
     const companyId = await assertOwnerCompany(supabase, callerId);
+    if (data.branchId !== undefined) {
+      await assertBranchInCompany(supabase, data.branchId ?? null, companyId);
+    }
+    const patch: Record<string, unknown> = { role: data.role };
+    if (data.branchId !== undefined) patch.branch_id = data.branchId ?? null;
     const { error } = await supabase
       .from("user_roles")
-      .update({ role: data.role })
+      .update(patch as unknown as Database["public"]["Tables"]["user_roles"]["Update"])
       .eq("id", data.roleId)
       .eq("company_id", companyId);
     if (error) throw new Error(error.message);
@@ -125,8 +133,6 @@ export const ownerSetTeamPassword = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId: callerId } = context;
     const companyId = await assertOwnerCompany(supabase, callerId);
-
-    // Verificar que el target pertenece a la empresa y NO es owner ni super_admin
     const { data: roles, error: rErr } = await supabase
       .from("user_roles").select("role, company_id")
       .eq("user_id", data.targetUserId);

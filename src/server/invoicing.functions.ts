@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Json } from "@/integrations/supabase/types";
 import {
   getAfipProvider,
   computeIvaBreakdown,
@@ -29,6 +30,7 @@ export const emitInvoice = createServerFn({ method: "POST" })
       .maybeSingle();
     if (sErr || !sale) throw new Error("Venta no encontrada");
     if (sale.estado_fiscal === "aprobado") throw new Error("Esta venta ya está facturada");
+    if (!sale.branch_id) throw new Error("La venta no tiene sucursal asignada");
 
     const tipo = data.tipo_comprobante as TipoComprobante;
 
@@ -87,7 +89,7 @@ export const emitInvoice = createServerFn({ method: "POST" })
     // Reservar próximo número atómicamente
     const { data: nextNumRow, error: nErr } = await supabaseAdmin.rpc("next_invoice_number", {
       _company_id: sale.company_id,
-      _branch_id: sale.branch_id,
+      _branch_id: sale.branch_id as string,
       _punto_venta: punto_venta,
       _tipo: tipo,
     });
@@ -147,9 +149,9 @@ export const emitInvoice = createServerFn({ method: "POST" })
       cae: result.cae,
       cae_vencimiento: result.cae_vencimiento,
       numero_comprobante: numeroStr,
-      request: emitInput,
-      response: result.raw,
-    });
+      request: emitInput as unknown as Json,
+      response: result.raw as unknown as Json,
+    } as never);
 
     const { data: updated, error: uErr } = await supabase
       .from("sales")

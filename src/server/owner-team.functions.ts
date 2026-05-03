@@ -101,7 +101,7 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
 
 const UpdateRoleSchema = z.object({
   roleId: z.string().uuid(),
-  role: z.enum(ALLOWED_ROLES),
+  role: z.enum([...ALLOWED_ROLES, "owner"] as const).optional(),
   branchId: z.string().uuid().nullable().optional(),
   fullName: z.string().trim().min(1).max(120).optional(),
 });
@@ -121,17 +121,27 @@ export const ownerUpdateTeamRole = createServerFn({ method: "POST" })
       .eq("id", data.roleId).eq("company_id", companyId).maybeSingle();
     if (tErr) throw new Error(tErr.message);
     if (!target) throw new Error("No se encontró el miembro.");
-    if (target.role === "owner" || target.role === "super_admin") {
-      throw new Error("No podés modificar a un dueño o super admin.");
+    if (target.role === "super_admin") {
+      throw new Error("No podés modificar a un super admin.");
     }
-    const patch: Record<string, unknown> = { role: data.role };
+    // Owners cannot have their role changed; only name/branch are editable.
+    const patch: Record<string, unknown> = {};
+    if (
+      data.role !== undefined &&
+      target.role !== "owner" &&
+      (ALLOWED_ROLES as readonly string[]).includes(data.role)
+    ) {
+      patch.role = data.role;
+    }
     if (data.branchId !== undefined) patch.branch_id = data.branchId ?? null;
-    const { error } = await supabase
-      .from("user_roles")
-      .update(patch as unknown as Database["public"]["Tables"]["user_roles"]["Update"])
-      .eq("id", data.roleId)
-      .eq("company_id", companyId);
-    if (error) throw new Error(error.message);
+    if (Object.keys(patch).length > 0) {
+      const { error } = await supabaseAdmin
+        .from("user_roles")
+        .update(patch as unknown as Database["public"]["Tables"]["user_roles"]["Update"])
+        .eq("id", data.roleId)
+        .eq("company_id", companyId);
+      if (error) throw new Error(error.message);
+    }
     if (data.fullName) {
       const { error: pErr } = await supabaseAdmin
         .from("profiles")

@@ -18,7 +18,7 @@ const primary = [
 const moreItems = [
   { to: "/app/sales", label: "Ventas", icon: Receipt, module: "sales" },
   { to: "/app/admin/company", label: "Mi empresa", icon: Building2, module: "admin_company" },
-  { to: "/app/admin/team", label: "Equipo", icon: UserCog, module: "admin_team" },
+  { to: "/app/admin/team", label: "Usuarios", icon: UserCog, module: "admin_team" },
   { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, module: "admin_subs" },
   { to: "/app/settings", label: "Configuración", icon: Settings, module: "admin_settings" },
 ] as const;

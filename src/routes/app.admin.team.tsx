@@ -168,7 +168,7 @@ function TeamPage() {
       await updateRoleFn({
         data: {
           roleId: editTarget.roleId,
-          role: editForm.role,
+          ...(editTarget.role === "owner" ? {} : { role: editForm.role }),
           branchId: editForm.branchId === "all" ? null : editForm.branchId,
           fullName: editForm.fullName.trim(),
         },
@@ -208,7 +208,7 @@ function TeamPage() {
         <div className="flex items-center gap-3">
           <UserCog className="size-6 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold">Equipo</h1>
+            <h1 className="text-2xl font-bold">Usuarios</h1>
             <p className="text-sm text-muted-foreground">
               {distinctUsers} / {userLimit} usuarios
             </p>
@@ -241,29 +241,29 @@ function TeamPage() {
                   <p className="text-sm font-medium truncate">{m.fullName ?? m.email ?? "Sin nombre"}</p>
                   <p className="text-xs text-muted-foreground truncate">{m.email ?? "—"} · desde {formatDate(m.createdAt)}</p>
                 </div>
-                {m.role === "owner" || m.role === "super_admin" ? (
+                <div className="hidden sm:flex flex-col items-end gap-0.5 mr-1">
                   <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">
                     {ROLE_LABEL[m.role] ?? m.role}
                   </span>
-                ) : (
+                  <span className="text-[10px] text-muted-foreground">
+                    {m.branchName ?? "Todas las sucursales"}
+                  </span>
+                </div>
+                {m.role === "super_admin" ? null : (
                   <>
-                    <div className="hidden sm:flex flex-col items-end gap-0.5 mr-1">
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">
-                        {ROLE_LABEL[m.role] ?? m.role}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {m.branchName ?? "Todas las sucursales"}
-                      </span>
-                    </div>
                     <Button size="icon" variant="ghost" onClick={() => openEdit(m)} title="Editar">
                       <Pencil className="size-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" onClick={() => { setPwTarget(m); setPwValue(genPwd()); setPwShow(true); }} title="Aplicar clave">
-                      <KeyRound className="size-4 text-primary" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={() => removeMember(m)} title="Quitar acceso">
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
+                    {m.role !== "owner" && (
+                      <>
+                        <Button size="icon" variant="ghost" onClick={() => { setPwTarget(m); setPwValue(genPwd()); setPwShow(true); }} title="Aplicar clave">
+                          <KeyRound className="size-4 text-primary" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => removeMember(m)} title="Quitar acceso">
+                          <Trash2 className="size-4 text-destructive" />
+                        </Button>
+                      </>
+                    )}
                   </>
                 )}
               </div>
@@ -386,17 +386,24 @@ function TeamPage() {
               <Label className="text-xs">Nombre completo *</Label>
               <Input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} />
             </div>
-            <div>
-              <Label className="text-xs">Rol *</Label>
-              <Select value={editForm.role} onValueChange={(v) => setEditForm({ ...editForm, role: v as AssignableRole })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {ASSIGNABLE.map((r) => (
-                    <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {editTarget?.role === "owner" ? (
+              <div>
+                <Label className="text-xs">Rol</Label>
+                <p className="text-sm mt-1">Dueño (no se puede cambiar)</p>
+              </div>
+            ) : (
+              <div>
+                <Label className="text-xs">Rol *</Label>
+                <Select value={editForm.role} onValueChange={(v) => setEditForm({ ...editForm, role: v as AssignableRole })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {ASSIGNABLE.map((r) => (
+                      <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <Label className="text-xs">Sucursal</Label>
               <Select value={editForm.branchId} onValueChange={(v) => setEditForm({ ...editForm, branchId: v })}>

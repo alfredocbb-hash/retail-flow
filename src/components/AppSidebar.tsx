@@ -46,7 +46,7 @@ const groups: NavGroup[] = [
     id: "admin", label: "Administración", items: [
       { to: "/app/admin/company", label: "Mi empresa", icon: Building2, module: "admin_company" },
       { to: "/app/admin/branches", label: "Sucursales", icon: Warehouse, module: "admin_branches" },
-      { to: "/app/admin/team", label: "Equipo", icon: UserCog, module: "admin_team" },
+      { to: "/app/admin/team", label: "Usuarios", icon: UserCog, module: "admin_team" },
       { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, module: "admin_subs" },
       { to: "/app/settings", label: "Configuración", icon: Settings, module: "admin_settings" },
     ],

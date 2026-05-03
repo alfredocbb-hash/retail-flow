@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { setUserTemporaryPassword } from "@/server/admin-users.functions";
-import { revealServiceKey } from "@/server/reveal-service-key.functions";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Trash2, Search, KeyRound, Copy, Eye, EyeOff, RefreshCw, Pencil, UserX, Mail, ShieldAlert } from "lucide-react";
+import { Loader2, Trash2, Search, KeyRound, Copy, Eye, EyeOff, RefreshCw, Pencil, UserX, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
 
@@ -57,33 +56,6 @@ function UsersPage() {
   const [pwShow, setPwShow] = useState(false);
   const [pwSubmitting, setPwSubmitting] = useState(false);
   const setTempPwFn = useServerFn(setUserTemporaryPassword);
-  const revealKeyFn = useServerFn(revealServiceKey);
-  const [revealOpen, setRevealOpen] = useState(false);
-  const [revealLoading, setRevealLoading] = useState(false);
-  const [revealedKey, setRevealedKey] = useState<string | null>(null);
-  const [revealedUrl, setRevealedUrl] = useState<string | null>(null);
-
-  const handleRevealKey = async () => {
-    const token = session?.access_token;
-    if (!token) {
-      toast.error("Sesión expirada.");
-      return;
-    }
-    setRevealLoading(true);
-    setRevealOpen(true);
-    try {
-      const res = await revealKeyFn({
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setRevealedKey(res.key);
-      setRevealedUrl(res.url);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo revelar.");
-      setRevealOpen(false);
-    } finally {
-      setRevealLoading(false);
-    }
-  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -260,21 +232,8 @@ function UsersPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       <header>
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="text-2xl font-bold">Usuarios globales</h1>
-            <p className="text-sm text-muted-foreground">Todos los accesos del sistema</p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRevealKey}
-            className="border-destructive/50 text-destructive hover:bg-destructive/10"
-          >
-            <ShieldAlert className="size-4 mr-2" />
-            Revelar service role (temporal)
-          </Button>
-        </div>
+        <h1 className="text-2xl font-bold">Usuarios globales</h1>
+        <p className="text-sm text-muted-foreground">Todos los accesos del sistema</p>
       </header>
 
       <div className="flex gap-3 flex-wrap items-end">
@@ -475,50 +434,6 @@ function UsersPage() {
             <Button onClick={applyTempPassword} disabled={pwSubmitting || pwValue.length < 8}>
               {pwSubmitting ? <Loader2 className="size-4 animate-spin" /> : "Aplicar clave"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={revealOpen} onOpenChange={(v) => { if (!v) { setRevealOpen(false); setRevealedKey(null); setRevealedUrl(null); } }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ShieldAlert className="size-5 text-destructive" />
-              Service role key
-            </DialogTitle>
-            <DialogDescription>
-              Copialo a tu <code>.env</code> local. Avisame "listo, borralo" para eliminar este endpoint del repo.
-            </DialogDescription>
-          </DialogHeader>
-          {revealLoading ? (
-            <div className="py-8 flex justify-center"><Loader2 className="size-6 animate-spin text-primary" /></div>
-          ) : revealedKey ? (
-            <div className="space-y-3">
-              <div>
-                <Label className="text-xs">SUPABASE_URL</Label>
-                <div className="flex gap-2 mt-1">
-                  <Input readOnly value={revealedUrl ?? ""} className="font-mono text-xs" />
-                  <Button size="icon" variant="outline" onClick={async () => { await navigator.clipboard.writeText(revealedUrl ?? ""); toast.success("Copiado"); }}>
-                    <Copy className="size-4" />
-                  </Button>
-                </div>
-              </div>
-              <div>
-                <Label className="text-xs">SUPABASE_SERVICE_ROLE_KEY</Label>
-                <div className="flex gap-2 mt-1">
-                  <Input readOnly value={revealedKey} className="font-mono text-xs" type="password" />
-                  <Button size="icon" variant="outline" onClick={async () => { await navigator.clipboard.writeText(revealedKey); toast.success("Copiada"); }}>
-                    <Copy className="size-4" />
-                  </Button>
-                </div>
-                <p className="text-xs text-destructive mt-2">
-                  ⚠️ Esta clave bypasea RLS. No la commitees ni la compartas.
-                </p>
-              </div>
-            </div>
-          ) : null}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setRevealOpen(false); setRevealedKey(null); setRevealedUrl(null); }}>Cerrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -27,6 +27,7 @@ import { Route as AppPosRouteImport } from './routes/app.pos'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as AppInventoryReceiveRouteImport } from './routes/app.inventory.receive'
+import { Route as AppInventoryAdjustmentsRouteImport } from './routes/app.inventory.adjustments'
 import { Route as AppAdminTeamRouteImport } from './routes/app.admin.team'
 import { Route as AppAdminSubscriptionRouteImport } from './routes/app.admin.subscription'
 import { Route as AppAdminCompanyRouteImport } from './routes/app.admin.company'
@@ -122,6 +123,11 @@ const AppInventoryReceiveRoute = AppInventoryReceiveRouteImport.update({
   path: '/inventory/receive',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInventoryAdjustmentsRoute = AppInventoryAdjustmentsRouteImport.update({
+  id: '/inventory/adjustments',
+  path: '/inventory/adjustments',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminTeamRoute = AppAdminTeamRouteImport.update({
   id: '/admin/team',
   path: '/admin/team',
@@ -165,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
+  '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
 }
 export interface FileRoutesByTo {
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
+  '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
 }
 export interface FileRoutesById {
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/app/admin/company': typeof AppAdminCompanyRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
+  '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
 }
 export interface FileRouteTypes {
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
+    | '/app/inventory/adjustments'
     | '/app/inventory/receive'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
+    | '/app/inventory/adjustments'
     | '/app/inventory/receive'
   id:
     | '__root__'
@@ -288,6 +299,7 @@ export interface FileRouteTypes {
     | '/app/admin/company'
     | '/app/admin/subscription'
     | '/app/admin/team'
+    | '/app/inventory/adjustments'
     | '/app/inventory/receive'
   fileRoutesById: FileRoutesById
 }
@@ -429,6 +441,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryReceiveRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/inventory/adjustments': {
+      id: '/app/inventory/adjustments'
+      path: '/inventory/adjustments'
+      fullPath: '/app/inventory/adjustments'
+      preLoaderRoute: typeof AppInventoryAdjustmentsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/admin/team': {
       id: '/app/admin/team'
       path: '/admin/team'
@@ -471,6 +490,7 @@ interface AppRouteChildren {
   AppAdminCompanyRoute: typeof AppAdminCompanyRoute
   AppAdminSubscriptionRoute: typeof AppAdminSubscriptionRoute
   AppAdminTeamRoute: typeof AppAdminTeamRoute
+  AppInventoryAdjustmentsRoute: typeof AppInventoryAdjustmentsRoute
   AppInventoryReceiveRoute: typeof AppInventoryReceiveRoute
 }
 
@@ -485,6 +505,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminCompanyRoute: AppAdminCompanyRoute,
   AppAdminSubscriptionRoute: AppAdminSubscriptionRoute,
   AppAdminTeamRoute: AppAdminTeamRoute,
+  AppInventoryAdjustmentsRoute: AppInventoryAdjustmentsRoute,
   AppInventoryReceiveRoute: AppInventoryReceiveRoute,
 }
 

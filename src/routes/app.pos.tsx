@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/GlassCard";
 import { formatCurrency } from "@/lib/format";
 import { toast } from "sonner";
-import { Trash2, Plus, Minus, Receipt, X, Camera } from "lucide-react";
+import { Trash2, Plus, Minus, Receipt, X, Camera, AlertTriangle } from "lucide-react";
 import { CameraScanner } from "@/components/CameraScanner";
 import { printTicket } from "@/lib/print-ticket";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -47,6 +47,7 @@ interface Product {
 interface CartItem {
   product: Product;
   qty: number;
+  stock: number;
 }
 
 interface CustomerOpt { id: string; name: string; discount_default: number }
@@ -107,13 +108,25 @@ function POSPage() {
   const total = result.total;
 
   const addProduct = useCallback(
-    (p: Product) => {
+    (p: Product, availableStock: number) => {
+      if (availableStock <= 0) {
+        toast.error(`Sin stock: ${p.name}. No se puede agregar.`);
+        return;
+      }
       setCart((prev) => {
         const ex = prev.find((c) => c.product.id === p.id);
-        if (ex) return prev.map((c) => (c.product.id === p.id ? { ...c, qty: c.qty + 1 } : c));
-        return [...prev, { product: p, qty: 1 }];
+        if (ex) {
+          if (ex.qty + 1 > availableStock) {
+            toast.warning(`Stock máximo alcanzado para ${p.name} (${availableStock} disp.)`);
+            return prev;
+          }
+          return prev.map((c) =>
+            c.product.id === p.id ? { ...c, qty: c.qty + 1, stock: availableStock } : c,
+          );
+        }
+        return [...prev, { product: p, qty: 1, stock: availableStock }];
       });
-      setDrawer(p);
+      toast.success(`✓ ${p.name}`, { description: `Stock: ${availableStock} · ${formatCurrency(p.sale_price)}`, duration: 1500 });
     },
     [],
   );
@@ -145,7 +158,7 @@ function POSPage() {
             : [activeBranch.id],
         );
       const totalStock = (stockRows ?? []).reduce((s, r) => s + Number(r.stock), 0);
-      addProduct({ ...(prod as Product), stock: totalStock });
+      addProduct({ ...(prod as Product), stock: totalStock }, totalStock);
       focusInput();
     },
     [company, activeBranch, addProduct, focusInput],
@@ -169,14 +182,31 @@ function POSPage() {
   const updateQty = (id: string, delta: number) => {
     setCart((prev) =>
       prev
-        .map((c) => (c.product.id === id ? { ...c, qty: Math.max(0, c.qty + delta) } : c))
+        .map((c) => {
+          if (c.product.id !== id) return c;
+          const next = c.qty + delta;
+          if (delta > 0 && next > c.stock) {
+            toast.warning(`Stock máximo alcanzado para ${c.product.name} (${c.stock} disp.)`);
+            return c;
+          }
+          return { ...c, qty: Math.max(0, next) };
+        })
         .filter((c) => c.qty > 0),
     );
   };
 
   const setQty = (id: string, qty: number) => {
     setCart((prev) =>
-      prev.map((c) => (c.product.id === id ? { ...c, qty } : c)).filter((c) => c.qty > 0),
+      prev
+        .map((c) => {
+          if (c.product.id !== id) return c;
+          if (qty > c.stock) {
+            toast.warning(`Stock máximo alcanzado para ${c.product.name} (${c.stock} disp.)`);
+            return { ...c, qty: c.stock };
+          }
+          return { ...c, qty };
+        })
+        .filter((c) => c.qty > 0),
     );
   };
 
@@ -346,9 +376,18 @@ function POSPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {cart.map((c) => (
+                  {cart.map((c) => {
+                    const overflow = c.qty > c.stock;
+                    const atMax = c.qty === c.stock;
+                    return (
                     <tr key={c.product.id} className="border-b border-border">
-                      <td className="px-4 py-2">{c.product.name}</td>
+                      <td className="px-4 py-2">
+                        <div>{c.product.name}</div>
+                        <div className={`text-[11px] flex items-center gap-1 ${overflow ? "text-destructive" : atMax ? "text-warning" : "text-muted-foreground"}`}>
+                          {(overflow || atMax) && <AlertTriangle className="size-3" />}
+                          Stock: {c.stock}
+                        </div>
+                      </td>
                       <td className="px-2 py-2">
                         <div className="flex items-center justify-center gap-1">
                           <Button size="icon" variant="ghost" className="size-7" onClick={() => updateQty(c.product.id, -1)}>
@@ -372,7 +411,8 @@ function POSPage() {
                         </Button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             )}
@@ -421,7 +461,7 @@ function POSPage() {
           <Button
             size="lg"
             className="h-16 text-lg gap-2"
-            disabled={cart.length === 0}
+            disabled={cart.length === 0 || cart.some((c) => c.qty > c.stock)}
             onClick={() => setPayOpen(true)}
           >
             <Receipt className="size-5" /> Cobrar (F8)

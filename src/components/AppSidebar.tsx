@@ -1,11 +1,13 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, ShoppingCart, Package, Receipt, Users, Settings,
-  LogOut, Store, Shield, Building2, UserCog, CreditCard, ChevronDown,
+  LogOut, Store, Shield, Building2, UserCog, CreditCard, ChevronDown, Warehouse,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { useBranch } from "@/lib/branch-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useMemo } from "react";
 
 type Role = "owner" | "cashier";
@@ -33,6 +35,7 @@ const groups: NavGroup[] = [
   {
     id: "admin", label: "Administración", items: [
       { to: "/app/admin/company", label: "Mi empresa", icon: Building2, roles: ["owner"] },
+      { to: "/app/admin/branches", label: "Sucursales", icon: Warehouse, roles: ["owner"] },
       { to: "/app/admin/team", label: "Equipo", icon: UserCog, roles: ["owner"] },
       { to: "/app/admin/subscription", label: "Suscripción", icon: CreditCard, roles: ["owner"] },
       { to: "/app/settings", label: "Configuración", icon: Settings, roles: ["owner"] },
@@ -42,6 +45,7 @@ const groups: NavGroup[] = [
 
 export function AppSidebar() {
   const { company, isOwner, isCashier, isSuperAdmin, signOut, user } = useAuth();
+  const { branches, activeBranch, setActiveBranchId } = useBranch();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -83,6 +87,22 @@ export function AppSidebar() {
             <p className="text-xs text-muted-foreground truncate">{company?.plan_type?.toUpperCase() ?? "—"}</p>
           </div>
         </div>
+        {branches.length > 0 && (
+          <div className="mt-3">
+            <Select value={activeBranch?.id ?? ""} onValueChange={setActiveBranchId}>
+              <SelectTrigger className="h-9 text-xs">
+                <SelectValue placeholder="Sucursal" />
+              </SelectTrigger>
+              <SelectContent>
+                {branches.map((b) => (
+                  <SelectItem key={b.id} value={b.id}>
+                    {b.type === "warehouse" ? "🏭 " : "🏪 "}{b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-3 overflow-auto">

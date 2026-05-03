@@ -9,14 +9,17 @@ type AuthedClient = SupabaseClient<Database>;
 
 const ALLOWED_ROLES = ["admin", "supervisor", "cashier", "stocker"] as const;
 
-async function assertOwnerCompany(supabase: AuthedClient, callerId: string): Promise<string> {
+async function assertManagerCompany(supabase: AuthedClient, callerId: string): Promise<string> {
   const { data: companyId, error: cErr } = await supabase.rpc("get_user_company", { _user_id: callerId });
   if (cErr || !companyId) throw new Error("No se pudo determinar tu empresa.");
-  const { data: ok, error: rErr } = await supabase.rpc("user_has_company_role", {
-    _user_id: callerId, _company_id: companyId, _role: "owner",
-  });
-  if (rErr) throw new Error("No se pudo verificar tu rol.");
-  if (!ok) throw new Error("Solo el dueño puede gestionar el equipo.");
+  const [ownerCheck, adminCheck] = await Promise.all([
+    supabase.rpc("user_has_company_role", { _user_id: callerId, _company_id: companyId, _role: "owner" }),
+    supabase.rpc("user_has_company_role", { _user_id: callerId, _company_id: companyId, _role: "admin" }),
+  ]);
+  if (ownerCheck.error || adminCheck.error) throw new Error("No se pudo verificar tu rol.");
+  if (!ownerCheck.data && !adminCheck.data) {
+    throw new Error("Solo el dueño o administración puede gestionar el equipo.");
+  }
   return companyId as string;
 }
 
@@ -39,7 +42,7 @@ export const ownerCreateTeamUser = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => CreateSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId: callerId } = context;
-    const companyId = await assertOwnerCompany(supabase, callerId);
+    const companyId = await assertManagerCompany(supabase, callerId);
     const branchId = data.branchId ?? null;
     await assertBranchInCompany(supabase, branchId, companyId);
 
@@ -100,6 +103,7 @@ const UpdateRoleSchema = z.object({
   roleId: z.string().uuid(),
   role: z.enum(ALLOWED_ROLES),
   branchId: z.string().uuid().nullable().optional(),
+  fullName: z.string().trim().min(1).max(120).optional(),
 });
 
 export const ownerUpdateTeamRole = createServerFn({ method: "POST" })
@@ -107,9 +111,18 @@ export const ownerUpdateTeamRole = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => UpdateRoleSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId: callerId } = context;
-    const companyId = await assertOwnerCompany(supabase, callerId);
+    const companyId = await assertManagerCompany(supabase, callerId);
     if (data.branchId !== undefined) {
       await assertBranchInCompany(supabase, data.branchId ?? null, companyId);
+    }
+    // Look up target user to update profile name and protect owner/super_admin
+    const { data: target, error: tErr } = await supabase
+      .from("user_roles").select("user_id, role")
+      .eq("id", data.roleId).eq("company_id", companyId).maybeSingle();
+    if (tErr) throw new Error(tErr.message);
+    if (!target) throw new Error("No se encontró el miembro.");
+    if (target.role === "owner" || target.role === "super_admin") {
+      throw new Error("No podés modificar a un dueño o super admin.");
     }
     const patch: Record<string, unknown> = { role: data.role };
     if (data.branchId !== undefined) patch.branch_id = data.branchId ?? null;
@@ -119,6 +132,13 @@ export const ownerUpdateTeamRole = createServerFn({ method: "POST" })
       .eq("id", data.roleId)
       .eq("company_id", companyId);
     if (error) throw new Error(error.message);
+    if (data.fullName) {
+      const { error: pErr } = await supabaseAdmin
+        .from("profiles")
+        .update({ full_name: data.fullName })
+        .eq("id", target.user_id);
+      if (pErr) throw new Error(pErr.message);
+    }
     return { ok: true as const };
   });
 
@@ -132,7 +152,7 @@ export const ownerSetTeamPassword = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => SetPwSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId: callerId } = context;
-    const companyId = await assertOwnerCompany(supabase, callerId);
+    const companyId = await assertManagerCompany(supabase, callerId);
     const { data: roles, error: rErr } = await supabase
       .from("user_roles").select("role, company_id")
       .eq("user_id", data.targetUserId);

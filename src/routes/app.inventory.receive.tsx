@@ -5,12 +5,14 @@ import { useAuth } from "@/lib/auth-context";
 import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
 import { applyStockMovement } from "@/server/inventory.functions";
+import { receiveTransfer } from "@/server/transfers.functions";
+import { printTransfer } from "@/lib/print-transfer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/GlassCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, PackagePlus } from "lucide-react";
+import { Plus, Trash2, PackagePlus, PackageCheck, Printer, ArrowRightLeft } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/app/inventory/receive")({
@@ -25,17 +27,91 @@ interface Line {
   unit_cost: number;
   expires_at: string;
 }
+interface PendingItem { product_id: string; product_name: string; qty: number; expires_at: string | null }
+interface PendingTransfer {
+  id: string; from_branch_id: string; to_branch_id: string; status: string;
+  created_at: string; sent_at: string | null; note: string | null;
+  created_by: string | null; sent_by: string | null;
+  items: PendingItem[];
+}
 
 function ReceivePage() {
   const { company } = useAuth();
   const { branches, activeBranch } = useBranch();
   const apply = useServerFn(applyStockMovement);
+  const receiveTransferFn = useServerFn(receiveTransfer);
   const [branchId, setBranchId] = useState<string>(activeBranch?.id ?? "");
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState<PendingTransfer[]>([]);
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
+  const [receivingId, setReceivingId] = useState<string | null>(null);
+
+  const todayLabel = new Date().toLocaleDateString("es-AR");
+
+  const loadPending = async () => {
+    if (!company || !activeBranch) { setPending([]); return; }
+    const { data: ts } = await supabase.from("stock_transfers")
+      .select("*")
+      .eq("company_id", company.id)
+      .eq("status", "in_transit")
+      .eq("to_branch_id", activeBranch.id)
+      .order("sent_at", { ascending: false });
+    const list = (ts ?? []) as Omit<PendingTransfer, "items">[];
+    if (list.length === 0) { setPending([]); return; }
+    const { data: its } = await supabase.from("stock_transfer_items")
+      .select("transfer_id, product_id, product_name, qty, expires_at")
+      .in("transfer_id", list.map((t) => t.id));
+    const map: Record<string, PendingItem[]> = {};
+    (its ?? []).forEach((row) => {
+      const tid = (row as { transfer_id: string }).transfer_id;
+      (map[tid] ||= []).push(row as PendingItem);
+    });
+    setPending(list.map((t) => ({ ...t, items: map[t.id] ?? [] })));
+    const ids = Array.from(new Set(list.flatMap((t) => [t.created_by, t.sent_by]).filter((x): x is string => !!x)));
+    if (ids.length > 0) {
+      const { data: profs } = await supabase.from("profiles").select("id, full_name").in("id", ids);
+      const m: Record<string, string> = {};
+      (profs ?? []).forEach((p) => { m[(p as { id: string }).id] = (p as { full_name: string | null }).full_name ?? "—"; });
+      setUserNames(m);
+    }
+  };
+
+  useEffect(() => { loadPending(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [company?.id, activeBranch?.id]);
+
+  const branchName = (id: string) => branches.find((b) => b.id === id)?.name ?? "—";
+  const branchAddr = (id: string) => (branches.find((b) => b.id === id) as { address?: string | null } | undefined)?.address ?? null;
+
+  const printPending = (t: PendingTransfer) => {
+    if (!company) return;
+    printTransfer({
+      company: { name: company.name, cuit: (company as { cuit?: string | null }).cuit ?? null, direccion: (company as { direccion?: string | null }).direccion ?? null },
+      id: t.id, createdAt: t.created_at, sentAt: t.sent_at, note: t.note,
+      from: { name: branchName(t.from_branch_id), address: branchAddr(t.from_branch_id) },
+      to: { name: branchName(t.to_branch_id), address: branchAddr(t.to_branch_id) },
+      items: t.items,
+      createdByName: t.created_by ? userNames[t.created_by] ?? "—" : "—",
+      sentByName: t.sent_by ? userNames[t.sent_by] ?? "—" : "—",
+      receivedByName: "—",
+    });
+  };
+
+  const receivePending = async (t: PendingTransfer) => {
+    setReceivingId(t.id);
+    try {
+      await receiveTransferFn({ data: { id: t.id } });
+      toast.success(`Recepción registrada (${todayLabel})`);
+      await loadPending();
+    } catch (e) {
+      let msg = "Error";
+      if (e instanceof Response) { try { msg = (await e.text()) || `Error ${e.status}`; } catch { msg = `Error ${e.status}`; } }
+      else if (e instanceof Error) msg = e.message;
+      toast.error(msg);
+    } finally { setReceivingId(null); }
+  };
 
   useEffect(() => { if (activeBranch && !branchId) setBranchId(activeBranch.id); }, [activeBranch, branchId]);
 
@@ -95,9 +171,54 @@ function ReceivePage() {
         <PackagePlus className="size-6 text-primary" />
         <div>
           <h1 className="text-2xl font-bold">Recepción de mercadería</h1>
-          <p className="text-sm text-muted-foreground">Cargá entradas de stock por sucursal</p>
+          <p className="text-sm text-muted-foreground">Recepcioná transferencias entrantes o cargá compras · Hoy: {todayLabel}</p>
         </div>
       </div>
+
+      {pending.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <ArrowRightLeft className="size-5 text-primary" />
+            <h2 className="text-lg font-semibold">Transferencias entrantes pendientes ({pending.length})</h2>
+          </div>
+          {pending.map((t) => (
+            <GlassCard key={t.id} className="p-4">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div>
+                  <div className="font-semibold">
+                    {branchName(t.from_branch_id)} → {branchName(t.to_branch_id)}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Enviado: {t.sent_at ? new Date(t.sent_at).toLocaleString("es-AR") : "—"}
+                    {t.sent_by ? ` · por ${userNames[t.sent_by] ?? "—"}` : ""}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Se recepcionará con fecha: <span className="font-medium text-foreground">{todayLabel}</span>
+                  </p>
+                  {t.note && <p className="text-xs mt-1">Nota: {t.note}</p>}
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => printPending(t)}>
+                    <Printer className="size-4 mr-1" />Remito
+                  </Button>
+                  <Button size="sm" disabled={receivingId === t.id} onClick={() => receivePending(t)}>
+                    <PackageCheck className="size-4 mr-1" />
+                    {receivingId === t.id ? "Recibiendo…" : "Recibir"}
+                  </Button>
+                </div>
+              </div>
+              <div className="mt-3 space-y-1">
+                {t.items.map((it, idx) => (
+                  <div key={idx} className="text-sm flex justify-between border-b last:border-0 py-1">
+                    <span>{it.product_name}{it.expires_at ? ` (vence ${it.expires_at})` : ""}</span>
+                    <span className="font-medium">{Number(it.qty)}</span>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          ))}
+        </div>
+      )}
 
       <GlassCard className="p-4 space-y-4">
         <div className="grid md:grid-cols-2 gap-3">

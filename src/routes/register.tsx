@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { superAdminCreateUserFn } from "@/server/super-admin-create-user";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,33 +15,50 @@ export const Route = createFileRoute("/register")({
 
 function RegisterPage() {
   const navigate = useNavigate();
+  const { user, isSuperAdmin, loading, session } = useAuth();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (loading) return;
+    if (!user || !isSuperAdmin) {
+      navigate({ to: "/login" });
+    }
+  }, [loading, user, isSuperAdmin, navigate]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) {
-      toast.error("La contraseña debe tener al menos 6 caracteres");
+    if (password.length < 8) {
+      toast.error("La contraseña debe tener al menos 8 caracteres");
+      return;
+    }
+    const accessToken = session?.access_token;
+    if (!accessToken) {
+      toast.error("Sesión expirada. Volvé a iniciar sesión.");
       return;
     }
     setSubmitting(true);
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`,
-        data: { full_name: fullName },
-      },
-    });
-    setSubmitting(false);
-    if (error) {
-      toast.error(error.message);
-      return;
+    try {
+      await superAdminCreateUserFn({
+        data: {
+          accessToken,
+          email,
+          password,
+          fullName: fullName.trim(),
+        },
+      });
+      toast.success("Usuario creado con contraseña. Asignalo a una empresa desde Empresas.");
+      setFullName("");
+      setEmail("");
+      setPassword("");
+      navigate({ to: "/super-admin/companies" });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo crear el usuario");
+    } finally {
+      setSubmitting(false);
     }
-    toast.success("Cuenta creada. Iniciá sesión.");
-    navigate({ to: "/login" });
   };
 
   return (
@@ -52,9 +70,9 @@ function RegisterPage() {
           </div>
           <span className="text-lg font-semibold">MarketOS</span>
         </div>
-        <h1 className="text-2xl font-bold text-center mb-1">Crear cuenta</h1>
+        <h1 className="text-2xl font-bold text-center mb-1">Alta de usuario</h1>
         <p className="text-sm text-muted-foreground text-center mb-6">
-          Tu super admin debe asignarte una empresa después del registro.
+          Definí la contraseña inicial: el usuario podrá ingresar con email y esa clave. Luego asignalo a una empresa.
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -79,19 +97,21 @@ function RegisterPage() {
             />
           </div>
           <div>
-            <Label htmlFor="password">Contraseña</Label>
+            <Label htmlFor="password">Contraseña inicial</Label>
             <Input
               id="password"
               type="password"
               required
-              minLength={6}
+              minLength={8}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1"
             />
+            <p className="text-xs text-muted-foreground mt-1">Mínimo 8 caracteres. Es la clave con la que va a entrar.</p>
           </div>
           <Button type="submit" className="w-full" disabled={submitting}>
-            {submitting ? "Creando..." : "Crear cuenta"}
+            {submitting ? "Creando..." : "Crear usuario"}
           </Button>
         </form>
         <p className="text-sm text-center text-muted-foreground mt-4">

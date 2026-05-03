@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, useNavigate, useLocation } from "@tanstack/rea
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { SuperAdminSidebar } from "@/components/SuperAdminSidebar";
+import { SuperAdminMobileNav } from "@/components/SuperAdminMobileNav";
 import { Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/super-admin")({
@@ -31,9 +32,10 @@ function SuperAdminLayout() {
   return (
     <div className="flex min-h-screen w-full">
       <SuperAdminSidebar />
-      <main className="flex-1 min-w-0">
+      <main className="flex-1 min-w-0 pb-20 md:pb-0">
         <Outlet />
       </main>
+      <SuperAdminMobileNav />
     </div>
   );
 }

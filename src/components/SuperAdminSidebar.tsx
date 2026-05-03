@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Building2, Users, ScrollText, LogOut, Shield } from "lucide-react";
+import { LayoutDashboard, Building2, Users, ScrollText, LogOut, Shield, UserPlus } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,16 @@ export function SuperAdminSidebar() {
             </Link>
           );
         })}
+        <Link
+          to="/register"
+          className={cn(
+            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
+            loc.pathname === "/register" ? "bg-sidebar-accent text-primary font-medium" : "hover:bg-sidebar-accent",
+          )}
+        >
+          <UserPlus className="size-4" />
+          Alta de usuario
+        </Link>
       </nav>
 
       <div className="p-3 border-t border-sidebar-border">

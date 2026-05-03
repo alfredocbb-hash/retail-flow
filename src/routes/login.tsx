@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
@@ -83,10 +83,7 @@ function LoginPage() {
           </Button>
         </form>
         <p className="text-sm text-center text-muted-foreground mt-4">
-          ¿No tenés cuenta?{" "}
-          <Link to="/register" className="text-primary hover:underline">
-            Registrate
-          </Link>
+          ¿Necesitás acceso? Solicitá alta de usuario al super administrador.
         </p>
       </GlassCard>
     </div>

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ShoppingCart, BarChart3, Shield, Zap, Package, ArrowRight } from "lucide-react";
+import { ShoppingCart, BarChart3, Shield, Zap, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/GlassCard";
 
@@ -30,9 +30,6 @@ function Landing() {
             <Button asChild variant="ghost" size="sm">
               <Link to="/login">Ingresar</Link>
             </Button>
-            <Button asChild size="sm">
-              <Link to="/register">Crear cuenta</Link>
-            </Button>
           </div>
         </div>
       </header>
@@ -49,11 +46,8 @@ function Landing() {
           aislamiento total entre empresas.
         </p>
         <div className="mt-8 flex justify-center gap-3 flex-wrap">
-          <Button asChild size="lg" className="gap-2">
-            <Link to="/register">Comenzar <ArrowRight className="size-4" /></Link>
-          </Button>
           <Button asChild variant="outline" size="lg">
-            <Link to="/login">Ya tengo cuenta</Link>
+            <Link to="/login">Ingresar</Link>
           </Button>
         </div>
       </section>

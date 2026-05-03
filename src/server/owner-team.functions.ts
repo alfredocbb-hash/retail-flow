@@ -2,11 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 type AuthedClient = SupabaseClient<Database>;
-const _placeholder = createClient; void _placeholder;
 
 const ALLOWED_ROLES = ["admin", "supervisor", "cashier", "stocker"] as const;
 type AllowedRole = (typeof ALLOWED_ROLES)[number];

@@ -21,13 +21,12 @@ async function loadTransfer(id: string) {
 
 async function deductFromBranch(branchId: string, productId: string, qty: number, expires: string | null) {
   let remaining = qty;
-  let q = supabaseAdmin
+  const q = supabaseAdmin
     .from("branch_stock")
     .select("id, stock, expires_at")
     .eq("branch_id", branchId)
     .eq("product_id", productId)
     .gt("stock", 0);
-  if (expires) q = q.eq("expires_at", expires);
   const { data: lots } = await q.order("expires_at", { ascending: true, nullsFirst: false });
   const total = (lots ?? []).reduce((s, l) => s + Number(l.stock), 0);
   if (total < qty) throw new Error(`Stock insuficiente (disponible ${total}, requerido ${qty})`);
@@ -37,6 +36,7 @@ async function deductFromBranch(branchId: string, productId: string, qty: number
     await supabaseAdmin.from("branch_stock").update({ stock: Number(lot.stock) - take }).eq("id", lot.id);
     remaining -= take;
   }
+  void expires;
 }
 
 async function addToBranch(branchId: string, productId: string, qty: number, expires: string | null) {

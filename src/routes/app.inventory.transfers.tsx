@@ -14,6 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowRightLeft, Plus, Trash2, Send, PackageCheck, X } from "lucide-react";
 import { toast } from "sonner";
+import { printTransfer } from "@/lib/print-transfer";
+import { Printer } from "lucide-react";
 
 export const Route = createFileRoute("/app/inventory/transfers")({
   component: TransfersPage,
@@ -25,6 +27,8 @@ interface TransferItem { product_id: string; product_name: string; qty: number; 
 interface Transfer {
   id: string; from_branch_id: string; to_branch_id: string; status: string;
   created_at: string; sent_at: string | null; received_at: string | null; note: string | null;
+  created_by: string | null; sent_by: string | null; received_by: string | null;
+  cancelled_by: string | null; cancelled_at: string | null;
 }
 
 const STATUS_LABEL: Record<string, { label: string; variant: "default" | "secondary" | "outline" | "destructive" }> = {
@@ -35,7 +39,7 @@ const STATUS_LABEL: Record<string, { label: string; variant: "default" | "second
 };
 
 function TransfersPage() {
-  const { company } = useAuth();
+  const { company, user } = useAuth();
   const { branches } = useBranch();
   const sendFn = useServerFn(sendTransfer);
   const receiveFn = useServerFn(receiveTransfer);
@@ -43,6 +47,7 @@ function TransfersPage() {
 
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [items, setItems] = useState<Record<string, TransferItem[]>>({});
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -63,6 +68,17 @@ function TransfersPage() {
         (map[tid] ||= []).push(row as TransferItem);
       });
       setItems(map);
+      const ids = Array.from(new Set(
+        list.flatMap((t) => [t.created_by, t.sent_by, t.received_by, t.cancelled_by])
+          .filter((x): x is string => !!x),
+      ));
+      if (ids.length > 0) {
+        const { data: profs } = await supabase.from("profiles")
+          .select("id, full_name").in("id", ids);
+        const m: Record<string, string> = {};
+        (profs ?? []).forEach((p) => { m[(p as { id: string }).id] = (p as { full_name: string | null }).full_name ?? "—"; });
+        setUserNames(m);
+      }
     }
     setLoading(false);
   }, [company]);
@@ -70,12 +86,38 @@ function TransfersPage() {
   useEffect(() => { reload(); }, [reload]);
 
   const branchName = (id: string) => branches.find((b) => b.id === id)?.name ?? "—";
+  const branchAddr = (id: string) => (branches.find((b) => b.id === id) as { address?: string | null } | undefined)?.address ?? null;
+  const userName = (id: string | null) => (id ? userNames[id] ?? "—" : "—");
+
+  const doPrint = (t: Transfer) => {
+    if (!company) return;
+    printTransfer({
+      company: { name: company.name, cuit: (company as { cuit?: string | null }).cuit ?? null, direccion: (company as { direccion?: string | null }).direccion ?? null },
+      id: t.id,
+      createdAt: t.created_at,
+      sentAt: t.sent_at,
+      note: t.note,
+      from: { name: branchName(t.from_branch_id), address: branchAddr(t.from_branch_id) },
+      to: { name: branchName(t.to_branch_id), address: branchAddr(t.to_branch_id) },
+      items: items[t.id] ?? [],
+      createdByName: userName(t.created_by),
+      sentByName: userName(t.sent_by),
+      receivedByName: userName(t.received_by),
+    });
+  };
 
   const act = async (fn: typeof sendFn, id: string, label: string) => {
     try {
       await fn({ data: { id } });
       toast.success(label);
-      reload();
+      await reload();
+      if (fn === sendFn) {
+        const { data: fresh } = await supabase.from("stock_transfers").select("*").eq("id", id).maybeSingle();
+        if (fresh) {
+          // ensure latest items + names loaded
+          doPrint(fresh as Transfer);
+        }
+      }
     } catch (e) {
       let msg = "Error";
       if (e instanceof Response) {
@@ -143,8 +185,19 @@ function TransfersPage() {
                       <X className="size-4 mr-1" />Cancelar
                     </Button>
                   )}
+                  {(t.status === "in_transit" || t.status === "received") && (
+                    <Button size="sm" variant="outline" onClick={() => doPrint(t)}>
+                      <Printer className="size-4 mr-1" />Remito
+                    </Button>
+                  )}
                 </div>
               </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Creó: {userName(t.created_by)}
+                {t.sent_by ? ` · Envió: ${userName(t.sent_by)}` : ""}
+                {t.received_by ? ` · Recibió: ${userName(t.received_by)}` : ""}
+                {t.cancelled_by ? ` · Canceló: ${userName(t.cancelled_by)}` : ""}
+              </p>
               <div className="mt-3 space-y-1">
                 {ti.map((it, idx) => (
                   <div key={idx} className="text-sm flex justify-between border-b last:border-0 py-1">
@@ -162,6 +215,7 @@ function TransfersPage() {
         <NewTransferDialog
           branches={branches}
           companyId={company!.id}
+          userId={user!.id}
           onClose={(saved) => { setOpen(false); if (saved) reload(); }}
         />
       )}
@@ -169,8 +223,8 @@ function TransfersPage() {
   );
 }
 
-function NewTransferDialog({ branches, companyId, onClose }: {
-  branches: BranchLite[]; companyId: string; onClose: (saved: boolean) => void;
+function NewTransferDialog({ branches, companyId, userId, onClose }: {
+  branches: BranchLite[]; companyId: string; userId: string; onClose: (saved: boolean) => void;
 }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -202,7 +256,7 @@ function NewTransferDialog({ branches, companyId, onClose }: {
     setSaving(true);
     const { data: t, error } = await supabase.from("stock_transfers").insert({
       company_id: companyId, from_branch_id: from, to_branch_id: to,
-      note: note || null, status: "draft",
+      note: note || null, status: "draft", created_by: userId,
     }).select().single();
     if (error || !t) { toast.error(error?.message ?? "Error"); setSaving(false); return; }
     const { error: iErr } = await supabase.from("stock_transfer_items").insert(

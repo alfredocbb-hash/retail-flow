@@ -26,6 +26,7 @@ import { Route as AppProductsRouteImport } from './routes/app.products'
 import { Route as AppPosRouteImport } from './routes/app.pos'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
+import { Route as AppInventoryTransfersRouteImport } from './routes/app.inventory.transfers'
 import { Route as AppInventoryReceiveRouteImport } from './routes/app.inventory.receive'
 import { Route as AppInventoryAdjustmentsRouteImport } from './routes/app.inventory.adjustments'
 import { Route as AppAdminTeamRouteImport } from './routes/app.admin.team'
@@ -118,6 +119,11 @@ const AppCustomersRoute = AppCustomersRouteImport.update({
   path: '/customers',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInventoryTransfersRoute = AppInventoryTransfersRouteImport.update({
+  id: '/inventory/transfers',
+  path: '/inventory/transfers',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInventoryReceiveRoute = AppInventoryReceiveRouteImport.update({
   id: '/inventory/receive',
   path: '/inventory/receive',
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
+  '/app/inventory/transfers': typeof AppInventoryTransfersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
+  '/app/inventory/transfers': typeof AppInventoryTransfersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
+  '/app/inventory/transfers': typeof AppInventoryTransfersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -251,6 +260,7 @@ export interface FileRouteTypes {
     | '/app/admin/team'
     | '/app/inventory/adjustments'
     | '/app/inventory/receive'
+    | '/app/inventory/transfers'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/app/admin/team'
     | '/app/inventory/adjustments'
     | '/app/inventory/receive'
+    | '/app/inventory/transfers'
   id:
     | '__root__'
     | '/'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/app/admin/team'
     | '/app/inventory/adjustments'
     | '/app/inventory/receive'
+    | '/app/inventory/transfers'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -434,6 +446,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/inventory/transfers': {
+      id: '/app/inventory/transfers'
+      path: '/inventory/transfers'
+      fullPath: '/app/inventory/transfers'
+      preLoaderRoute: typeof AppInventoryTransfersRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/inventory/receive': {
       id: '/app/inventory/receive'
       path: '/inventory/receive'
@@ -492,6 +511,7 @@ interface AppRouteChildren {
   AppAdminTeamRoute: typeof AppAdminTeamRoute
   AppInventoryAdjustmentsRoute: typeof AppInventoryAdjustmentsRoute
   AppInventoryReceiveRoute: typeof AppInventoryReceiveRoute
+  AppInventoryTransfersRoute: typeof AppInventoryTransfersRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -507,6 +527,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminTeamRoute: AppAdminTeamRoute,
   AppInventoryAdjustmentsRoute: AppInventoryAdjustmentsRoute,
   AppInventoryReceiveRoute: AppInventoryReceiveRoute,
+  AppInventoryTransfersRoute: AppInventoryTransfersRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

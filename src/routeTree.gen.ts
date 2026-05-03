@@ -27,6 +27,7 @@ import { Route as AppPosRouteImport } from './routes/app.pos'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as AppInventoryIndexRouteImport } from './routes/app.inventory.index'
+import { Route as AppSalesIdRouteImport } from './routes/app.sales.$id'
 import { Route as AppInventoryTransfersRouteImport } from './routes/app.inventory.transfers'
 import { Route as AppInventoryReceiveRouteImport } from './routes/app.inventory.receive'
 import { Route as AppInventoryCountRouteImport } from './routes/app.inventory.count'
@@ -126,6 +127,11 @@ const AppInventoryIndexRoute = AppInventoryIndexRouteImport.update({
   path: '/inventory/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSalesIdRoute = AppSalesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppSalesRoute,
+} as any)
 const AppInventoryTransfersRoute = AppInventoryTransfersRouteImport.update({
   id: '/inventory/transfers',
   path: '/inventory/transfers',
@@ -179,7 +185,7 @@ export interface FileRoutesByFullPath {
   '/app/dashboard': typeof AppDashboardRoute
   '/app/pos': typeof AppPosRoute
   '/app/products': typeof AppProductsRoute
-  '/app/sales': typeof AppSalesRoute
+  '/app/sales': typeof AppSalesRouteWithChildren
   '/app/settings': typeof AppSettingsRoute
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/sales/$id': typeof AppSalesIdRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
 }
 export interface FileRoutesByTo {
@@ -207,7 +214,7 @@ export interface FileRoutesByTo {
   '/app/dashboard': typeof AppDashboardRoute
   '/app/pos': typeof AppPosRoute
   '/app/products': typeof AppProductsRoute
-  '/app/sales': typeof AppSalesRoute
+  '/app/sales': typeof AppSalesRouteWithChildren
   '/app/settings': typeof AppSettingsRoute
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
@@ -221,6 +228,7 @@ export interface FileRoutesByTo {
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/sales/$id': typeof AppSalesIdRoute
   '/app/inventory': typeof AppInventoryIndexRoute
 }
 export interface FileRoutesById {
@@ -236,7 +244,7 @@ export interface FileRoutesById {
   '/app/dashboard': typeof AppDashboardRoute
   '/app/pos': typeof AppPosRoute
   '/app/products': typeof AppProductsRoute
-  '/app/sales': typeof AppSalesRoute
+  '/app/sales': typeof AppSalesRouteWithChildren
   '/app/settings': typeof AppSettingsRoute
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
@@ -250,6 +258,7 @@ export interface FileRoutesById {
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/sales/$id': typeof AppSalesIdRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
 }
 export interface FileRouteTypes {
@@ -280,6 +289,7 @@ export interface FileRouteTypes {
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/sales/$id'
     | '/app/inventory/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/sales/$id'
     | '/app/inventory'
   id:
     | '__root__'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/sales/$id'
     | '/app/inventory/'
   fileRoutesById: FileRoutesById
 }
@@ -477,6 +489,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/sales/$id': {
+      id: '/app/sales/$id'
+      path: '/$id'
+      fullPath: '/app/sales/$id'
+      preLoaderRoute: typeof AppSalesIdRouteImport
+      parentRoute: typeof AppSalesRoute
+    }
     '/app/inventory/transfers': {
       id: '/app/inventory/transfers'
       path: '/inventory/transfers'
@@ -536,12 +555,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppSalesRouteChildren {
+  AppSalesIdRoute: typeof AppSalesIdRoute
+}
+
+const AppSalesRouteChildren: AppSalesRouteChildren = {
+  AppSalesIdRoute: AppSalesIdRoute,
+}
+
+const AppSalesRouteWithChildren = AppSalesRoute._addFileChildren(
+  AppSalesRouteChildren,
+)
+
 interface AppRouteChildren {
   AppCustomersRoute: typeof AppCustomersRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppPosRoute: typeof AppPosRoute
   AppProductsRoute: typeof AppProductsRoute
-  AppSalesRoute: typeof AppSalesRoute
+  AppSalesRoute: typeof AppSalesRouteWithChildren
   AppSettingsRoute: typeof AppSettingsRoute
   AppAdminBranchesRoute: typeof AppAdminBranchesRoute
   AppAdminCompanyRoute: typeof AppAdminCompanyRoute
@@ -559,7 +590,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppPosRoute: AppPosRoute,
   AppProductsRoute: AppProductsRoute,
-  AppSalesRoute: AppSalesRoute,
+  AppSalesRoute: AppSalesRouteWithChildren,
   AppSettingsRoute: AppSettingsRoute,
   AppAdminBranchesRoute: AppAdminBranchesRoute,
   AppAdminCompanyRoute: AppAdminCompanyRoute,

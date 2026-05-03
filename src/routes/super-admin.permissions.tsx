@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
@@ -127,8 +127,8 @@ function PermissionsPage() {
           </thead>
           <tbody>
             {groups.map((group) => (
-              <>
-                <tr key={`g-${group}`} className="bg-muted/20">
+              <Fragment key={group}>
+                <tr className="bg-muted/20">
                   <td colSpan={ROLES.length + 1} className="px-4 py-2 text-xs uppercase tracking-wider text-muted-foreground">
                     {group}
                   </td>
@@ -150,7 +150,7 @@ function PermissionsPage() {
                     })}
                   </tr>
                 ))}
-              </>
+              </Fragment>
             ))}
           </tbody>
         </table>

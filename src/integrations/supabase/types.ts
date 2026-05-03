@@ -927,6 +927,7 @@ export type Database = {
     }
     Functions: {
       company_is_active: { Args: { _company_id: string }; Returns: boolean }
+      company_user_count: { Args: { _company_id: string }; Returns: number }
       find_user_id_by_email: { Args: { _email: string }; Returns: string }
       get_company_users: {
         Args: { _company_id: string }

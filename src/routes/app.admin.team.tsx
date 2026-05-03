@@ -208,7 +208,7 @@ function TeamPage() {
         <div className="flex items-center gap-3">
           <UserCog className="size-6 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold">Equipo</h1>
+            <h1 className="text-2xl font-bold">Usuarios</h1>
             <p className="text-sm text-muted-foreground">
               {distinctUsers} / {userLimit} usuarios
             </p>

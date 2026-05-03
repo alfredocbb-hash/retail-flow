@@ -27,7 +27,7 @@ const MODULES: { key: string; label: string; group: string }[] = [
   { group: "Análisis", key: "dashboard", label: "Dashboard analítico" },
   { group: "Administración", key: "admin_company", label: "Mi empresa" },
   { group: "Administración", key: "admin_branches", label: "Sucursales" },
-  { group: "Administración", key: "admin_team", label: "Equipo" },
+  { group: "Administración", key: "admin_team", label: "Usuarios" },
   { group: "Administración", key: "admin_subs", label: "Suscripción" },
   { group: "Administración", key: "admin_settings", label: "Configuración" },
 ];

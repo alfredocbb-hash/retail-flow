@@ -241,29 +241,29 @@ function TeamPage() {
                   <p className="text-sm font-medium truncate">{m.fullName ?? m.email ?? "Sin nombre"}</p>
                   <p className="text-xs text-muted-foreground truncate">{m.email ?? "—"} · desde {formatDate(m.createdAt)}</p>
                 </div>
-                {m.role === "owner" || m.role === "super_admin" ? (
+                <div className="hidden sm:flex flex-col items-end gap-0.5 mr-1">
                   <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">
                     {ROLE_LABEL[m.role] ?? m.role}
                   </span>
-                ) : (
+                  <span className="text-[10px] text-muted-foreground">
+                    {m.branchName ?? "Todas las sucursales"}
+                  </span>
+                </div>
+                {m.role === "super_admin" ? null : (
                   <>
-                    <div className="hidden sm:flex flex-col items-end gap-0.5 mr-1">
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">
-                        {ROLE_LABEL[m.role] ?? m.role}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {m.branchName ?? "Todas las sucursales"}
-                      </span>
-                    </div>
                     <Button size="icon" variant="ghost" onClick={() => openEdit(m)} title="Editar">
                       <Pencil className="size-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" onClick={() => { setPwTarget(m); setPwValue(genPwd()); setPwShow(true); }} title="Aplicar clave">
-                      <KeyRound className="size-4 text-primary" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={() => removeMember(m)} title="Quitar acceso">
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
+                    {m.role !== "owner" && (
+                      <>
+                        <Button size="icon" variant="ghost" onClick={() => { setPwTarget(m); setPwValue(genPwd()); setPwShow(true); }} title="Aplicar clave">
+                          <KeyRound className="size-4 text-primary" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => removeMember(m)} title="Quitar acceso">
+                          <Trash2 className="size-4 text-destructive" />
+                        </Button>
+                      </>
+                    )}
                   </>
                 )}
               </div>

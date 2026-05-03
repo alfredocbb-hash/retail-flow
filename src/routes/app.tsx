@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth-context";
 import { AppSidebar } from "@/components/AppSidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { Loader2 } from "lucide-react";
+import { BranchProvider } from "@/lib/branch-context";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
@@ -56,12 +57,14 @@ function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen w-full">
-      <AppSidebar />
-      <main className="flex-1 min-w-0 pb-20 md:pb-0">
-        <Outlet />
-      </main>
-      <MobileNav />
-    </div>
+    <BranchProvider>
+      <div className="flex min-h-screen w-full">
+        <AppSidebar />
+        <main className="flex-1 min-w-0 pb-20 md:pb-0">
+          <Outlet />
+        </main>
+        <MobileNav />
+      </div>
+    </BranchProvider>
   );
 }

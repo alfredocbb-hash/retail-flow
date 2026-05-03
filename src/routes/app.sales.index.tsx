@@ -8,7 +8,7 @@ import { formatCurrency, formatDate } from "@/lib/format";
 import { Download } from "lucide-react";
 import * as XLSX from "xlsx";
 
-export const Route = createFileRoute("/app/sales")({
+export const Route = createFileRoute("/app/sales/")({
   component: SalesPage,
 });
 

@@ -275,6 +275,9 @@ function NewTransferDialog({ branches, companyId, userId, onClose }: {
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>Nueva transferencia</DialogTitle></DialogHeader>
         <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            Fecha de emisión: <span className="font-medium text-foreground">{new Date().toLocaleDateString("es-AR")}</span>
+          </p>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Origen</Label>

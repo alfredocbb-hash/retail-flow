@@ -24,6 +24,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { computeDiscounts, type DiscountRule, type CartLine } from "@/lib/discounts";
+import { UserPlus } from "lucide-react";
 
 export const Route = createFileRoute("/app/pos")({
   component: POSPage,
@@ -38,12 +40,16 @@ interface Product {
   cost_price: number;
   stock: number;
   image_url: string | null;
+  category?: string | null;
+  volume_m3?: number;
 }
 
 interface CartItem {
   product: Product;
   qty: number;
 }
+
+interface CustomerOpt { id: string; name: string; discount_default: number }
 
 function POSPage() {
   const { company, user } = useAuth();
@@ -59,6 +65,9 @@ function POSPage() {
   const [received, setReceived] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [customers, setCustomers] = useState<CustomerOpt[]>([]);
+  const [customerId, setCustomerId] = useState<string>("");
+  const [rules, setRules] = useState<DiscountRule[]>([]);
 
   const focusInput = useCallback(() => {
     setTimeout(() => inputRef.current?.focus(), 50);
@@ -68,7 +77,34 @@ function POSPage() {
     focusInput();
   }, [focusInput]);
 
-  const total = cart.reduce((a, c) => a + c.product.sale_price * c.qty, 0);
+  // Cargar clientes + reglas
+  useEffect(() => {
+    if (!company) return;
+    supabase.from("customers").select("id,name,discount_default").eq("company_id", company.id).order("name")
+      .then(({ data }) => setCustomers((data ?? []) as CustomerOpt[]));
+    supabase.from("discount_rules").select("*").eq("company_id", company.id).eq("active", true)
+      .then(({ data }) => setRules((data ?? []) as DiscountRule[]));
+  }, [company]);
+
+  const customer = customers.find((c) => c.id === customerId) ?? null;
+
+  const cartLines: CartLine[] = cart.map((c) => ({
+    product_id: c.product.id,
+    product_name: c.product.name,
+    category: c.product.category ?? null,
+    qty: c.qty,
+    unit_price: c.product.sale_price,
+    volume_m3: c.product.volume_m3 ?? 0,
+  }));
+
+  const result = computeDiscounts(
+    cartLines,
+    customer ? { id: customer.id, discount_default: Number(customer.discount_default) || 0 } : null,
+    rules,
+  );
+  const subtotal = result.subtotal;
+  const totalDiscount = result.total_discount;
+  const total = result.total;
 
   const addProduct = useCallback(
     (p: Product) => {
@@ -88,7 +124,7 @@ function POSPage() {
       if (!trimmed || !company || !activeBranch) return;
       const { data: prod, error } = await supabase
         .from("products")
-        .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url")
+        .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url,category,volume_m3")
         .eq("company_id", company.id)
         .eq("active", true)
         .or(`barcode.eq.${trimmed},sku.eq.${trimmed}`)
@@ -184,7 +220,8 @@ function POSPage() {
           branch_id: activeBranch.id,
           payment_method: paymentMethod,
           amount_received: paymentMethod === "cash" ? Number(received) || total : null,
-          discount: 0,
+          customer_id: customerId || null,
+          discount: totalDiscount,
           items: cart.map((c) => ({
             product_id: c.product.id,
             qty: c.qty,

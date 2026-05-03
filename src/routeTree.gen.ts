@@ -28,6 +28,7 @@ import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as AppInventoryTransfersRouteImport } from './routes/app.inventory.transfers'
 import { Route as AppInventoryReceiveRouteImport } from './routes/app.inventory.receive'
+import { Route as AppInventoryCountRouteImport } from './routes/app.inventory.count'
 import { Route as AppInventoryAdjustmentsRouteImport } from './routes/app.inventory.adjustments'
 import { Route as AppAdminTeamRouteImport } from './routes/app.admin.team'
 import { Route as AppAdminSubscriptionRouteImport } from './routes/app.admin.subscription'
@@ -129,6 +130,11 @@ const AppInventoryReceiveRoute = AppInventoryReceiveRouteImport.update({
   path: '/inventory/receive',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInventoryCountRoute = AppInventoryCountRouteImport.update({
+  id: '/inventory/count',
+  path: '/inventory/count',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInventoryAdjustmentsRoute = AppInventoryAdjustmentsRouteImport.update({
   id: '/inventory/adjustments',
   path: '/inventory/adjustments',
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
+  '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
 }
@@ -204,6 +211,7 @@ export interface FileRoutesByTo {
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
+  '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
 }
@@ -231,6 +239,7 @@ export interface FileRoutesById {
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
+  '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
 }
@@ -259,6 +268,7 @@ export interface FileRouteTypes {
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
+    | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
   fileRoutesByTo: FileRoutesByTo
@@ -285,6 +295,7 @@ export interface FileRouteTypes {
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
+    | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
   id:
@@ -311,6 +322,7 @@ export interface FileRouteTypes {
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
+    | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
   fileRoutesById: FileRoutesById
@@ -460,6 +472,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryReceiveRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/inventory/count': {
+      id: '/app/inventory/count'
+      path: '/inventory/count'
+      fullPath: '/app/inventory/count'
+      preLoaderRoute: typeof AppInventoryCountRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/inventory/adjustments': {
       id: '/app/inventory/adjustments'
       path: '/inventory/adjustments'
@@ -510,6 +529,7 @@ interface AppRouteChildren {
   AppAdminSubscriptionRoute: typeof AppAdminSubscriptionRoute
   AppAdminTeamRoute: typeof AppAdminTeamRoute
   AppInventoryAdjustmentsRoute: typeof AppInventoryAdjustmentsRoute
+  AppInventoryCountRoute: typeof AppInventoryCountRoute
   AppInventoryReceiveRoute: typeof AppInventoryReceiveRoute
   AppInventoryTransfersRoute: typeof AppInventoryTransfersRoute
 }
@@ -526,6 +546,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminSubscriptionRoute: AppAdminSubscriptionRoute,
   AppAdminTeamRoute: AppAdminTeamRoute,
   AppInventoryAdjustmentsRoute: AppInventoryAdjustmentsRoute,
+  AppInventoryCountRoute: AppInventoryCountRoute,
   AppInventoryReceiveRoute: AppInventoryReceiveRoute,
   AppInventoryTransfersRoute: AppInventoryTransfersRoute,
 }

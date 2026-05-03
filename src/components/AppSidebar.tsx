@@ -8,6 +8,7 @@ import { useBranch } from "@/lib/branch-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { useState, useMemo } from "react";
 
 interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; module: string }
@@ -167,6 +168,7 @@ export function AppSidebar() {
         <div className="px-3 py-2 mb-2">
           <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
         </div>
+        <ThemeSwitcher />
         <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={handleSignOut}>
           <LogOut className="size-4" /> Cerrar sesión
         </Button>

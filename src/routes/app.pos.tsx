@@ -281,14 +281,14 @@ function POSPage() {
       if (result.crossStockUsed) {
         toast.info("Stock cruzado: parte del pedido se descontó del depósito vinculado");
       }
-      if (result.lowStockWarnings.length > 0) {
+      if ((result.lowStockWarnings ?? []).length > 0) {
         toast.warning(
-          `Stock bajo: ${result.lowStockWarnings.map((w) => w.product_name).join(", ")}`,
+          `Stock bajo: ${(result.lowStockWarnings ?? []).map((w) => w.product_name).join(", ")}`,
         );
       }
-      if (result.expiringSoon.length > 0) {
+      if ((result.expiringSoon ?? []).length > 0) {
         toast.warning(
-          `Próximos a vencer: ${result.expiringSoon.map((w) => `${w.product_name} (${w.expires_at})`).join(", ")}`,
+          `Próximos a vencer: ${(result.expiringSoon ?? []).map((w) => `${w.product_name} (${w.expires_at})`).join(", ")}`,
         );
       }
 
@@ -322,7 +322,15 @@ function POSPage() {
       toast.success("Venta registrada — Ticket enviado a impresión");
       cancel();
     } catch (err: unknown) {
-      const m = err instanceof Error ? err.message : "Error al guardar venta";
+      let m = "Error al guardar venta";
+      if (err instanceof Error) {
+        m = err.message;
+      } else if (err instanceof Response) {
+        try { m = await err.text(); } catch { /* ignore */ }
+        if (!m) m = `Error ${err.status}: sesión expirada o sin permisos`;
+      } else if (typeof err === "string") {
+        m = err;
+      }
       toast.error(m);
     }
   };

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { GlassCard } from "@/components/GlassCard";
+import { useBranch } from "@/lib/branch-context";
 import { Loader2, UserCog, Plus, Trash2, KeyRound, RefreshCw, Eye, EyeOff, Copy } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { toast } from "sonner";
@@ -29,6 +30,8 @@ interface Member {
   fullName: string | null;
   email: string | null;
   createdAt: string;
+  branchId: string | null;
+  branchName: string | null;
 }
 
 type AssignableRole = "admin" | "supervisor" | "cashier" | "stocker";
@@ -56,13 +59,14 @@ function genPwd() {
 
 function TeamPage() {
   const { company, isOwner, loading } = useAuth();
+  const { branches } = useBranch();
   const navigate = useNavigate();
   const [members, setMembers] = useState<Member[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [userLimit, setUserLimit] = useState<number>(3);
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [form, setForm] = useState({ fullName: "", email: "", password: "", role: "cashier" as AssignableRole });
+  const [form, setForm] = useState({ fullName: "", email: "", password: "", role: "cashier" as AssignableRole, branchId: "all" as string });
   const [showPwd, setShowPwd] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -87,9 +91,10 @@ function TeamPage() {
       supabase.from("companies").select("user_limit").eq("id", company.id).maybeSingle(),
     ]);
     if (error) toast.error(error.message);
-    else setMembers((rows ?? []).map((r: { role_id: string; user_id: string; role: string; full_name: string | null; email: string | null; created_at: string }) => ({
+    else setMembers((rows ?? []).map((r: { role_id: string; user_id: string; role: string; full_name: string | null; email: string | null; created_at: string; branch_id: string | null; branch_name: string | null }) => ({
       roleId: r.role_id, userId: r.user_id, role: r.role,
       fullName: r.full_name, email: r.email, createdAt: r.created_at,
+      branchId: r.branch_id, branchName: r.branch_name,
     })));
     setUserLimit(comp?.user_limit ?? 3);
     setLoadingData(false);
@@ -101,7 +106,7 @@ function TeamPage() {
   const atLimit = distinctUsers >= userLimit;
 
   const openCreate = () => {
-    setForm({ fullName: "", email: "", password: genPwd(), role: "cashier" });
+    setForm({ fullName: "", email: "", password: genPwd(), role: "cashier", branchId: "all" });
     setShowPwd(true);
     setCreateOpen(true);
   };
@@ -113,7 +118,7 @@ function TeamPage() {
     }
     setSubmitting(true);
     try {
-      await createFn({ data: form });
+      await createFn({ data: { fullName: form.fullName, email: form.email, password: form.password, role: form.role, branchId: form.branchId === "all" ? null : form.branchId } });
       try {
         await navigator.clipboard.writeText(form.password);
         toast.success("Usuario creado. Clave copiada al portapapeles.");
@@ -141,8 +146,20 @@ function TeamPage() {
   const changeRole = async (m: Member, nextRole: AssignableRole) => {
     if (m.role === nextRole) return;
     try {
-      await updateRoleFn({ data: { roleId: m.roleId, role: nextRole } });
+      await updateRoleFn({ data: { roleId: m.roleId, role: nextRole, branchId: m.branchId } });
       toast.success("Rol actualizado");
+      load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo actualizar.");
+    }
+  };
+
+  const changeBranch = async (m: Member, nextBranch: string) => {
+    const branchId = nextBranch === "all" ? null : nextBranch;
+    if (m.branchId === branchId) return;
+    try {
+      await updateRoleFn({ data: { roleId: m.roleId, role: m.role as AssignableRole, branchId } });
+      toast.success("Sucursal actualizada");
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudo actualizar.");
@@ -214,10 +231,19 @@ function TeamPage() {
                 ) : (
                   <>
                     <Select value={m.role} onValueChange={(v) => changeRole(m, v as AssignableRole)}>
-                      <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {ASSIGNABLE.map((r) => (
                           <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={m.branchId ?? "all"} onValueChange={(v) => changeBranch(m, v)}>
+                      <SelectTrigger className="h-8 w-32"><SelectValue placeholder="Sucursal" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todas</SelectItem>
+                        {branches.map((b) => (
+                          <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -259,6 +285,18 @@ function TeamPage() {
                 <SelectContent>
                   {ASSIGNABLE.map((r) => (
                     <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Sucursal</Label>
+              <Select value={form.branchId} onValueChange={(v) => setForm({ ...form, branchId: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas las sucursales</SelectItem>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

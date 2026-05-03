@@ -82,7 +82,7 @@ export const sendTransfer = createServerFn({ method: "POST" })
       });
     }
     await supabaseAdmin.from("stock_transfers")
-      .update({ status: "in_transit", sent_at: new Date().toISOString() }).eq("id", t.id);
+      .update({ status: "in_transit", sent_at: new Date().toISOString(), sent_by: userId }).eq("id", t.id);
     return { ok: true };
   });
 
@@ -111,7 +111,7 @@ export const receiveTransfer = createServerFn({ method: "POST" })
       });
     }
     await supabaseAdmin.from("stock_transfers")
-      .update({ status: "received", received_at: new Date().toISOString() }).eq("id", t.id);
+      .update({ status: "received", received_at: new Date().toISOString(), received_by: userId }).eq("id", t.id);
     return { ok: true };
   });
 
@@ -142,6 +142,7 @@ export const cancelTransfer = createServerFn({ method: "POST" })
         });
       }
     }
-    await supabaseAdmin.from("stock_transfers").update({ status: "cancelled" }).eq("id", t.id);
+    await supabaseAdmin.from("stock_transfers")
+      .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancelled_by: userId }).eq("id", t.id);
     return { ok: true };
   });

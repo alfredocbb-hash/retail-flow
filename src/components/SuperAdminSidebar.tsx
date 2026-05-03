@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Building2, Users, ScrollText, LogOut, Shield, UserPlus } from "lucide-react";
+import { LayoutDashboard, Building2, Users, ScrollText, LogOut, Shield, UserPlus, KeyRound } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ const items = [
   { to: "/super-admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/super-admin/companies", label: "Empresas", icon: Building2 },
   { to: "/super-admin/users", label: "Usuarios", icon: Users },
+  { to: "/super-admin/permissions", label: "Permisos por rol", icon: KeyRound },
   { to: "/super-admin/logs", label: "Logs", icon: ScrollText },
 ] as const;
 

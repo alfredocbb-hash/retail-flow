@@ -112,9 +112,127 @@
   --shadow-card: 0 8px 32px oklch(0 0 0 / 40%);
 }
 
+/* ============= Theme: Purple Dusk ============= */
+:root[data-theme="purple"] {
+  --background: oklch(0.17 0.04 305);
+  --foreground: oklch(0.96 0.01 320);
+
+  --card: oklch(0.22 0.05 305 / 70%);
+  --card-foreground: oklch(0.96 0.01 320);
+  --popover: oklch(0.19 0.04 305);
+  --popover-foreground: oklch(0.96 0.01 320);
+
+  --primary: oklch(0.78 0.2 330);
+  --primary-foreground: oklch(0.16 0.04 305);
+  --primary-glow: oklch(0.78 0.22 330 / 50%);
+
+  --secondary: oklch(0.28 0.05 305);
+  --secondary-foreground: oklch(0.96 0.01 320);
+
+  --muted: oklch(0.25 0.04 305);
+  --muted-foreground: oklch(0.7 0.03 315);
+
+  --accent: oklch(0.85 0.17 85);
+  --accent-foreground: oklch(0.16 0.04 305);
+
+  --success: oklch(0.78 0.2 155);
+  --success-foreground: oklch(0.16 0.04 305);
+  --warning: oklch(0.85 0.17 85);
+  --warning-foreground: oklch(0.16 0.04 305);
+  --destructive: oklch(0.65 0.22 25);
+  --destructive-foreground: oklch(0.98 0.01 320);
+
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 10%);
+  --ring: oklch(0.78 0.2 330 / 60%);
+
+  --chart-1: oklch(0.78 0.2 330);
+  --chart-2: oklch(0.85 0.17 85);
+  --chart-3: oklch(0.7 0.18 270);
+  --chart-4: oklch(0.78 0.2 155);
+  --chart-5: oklch(0.7 0.2 25);
+
+  --sidebar: oklch(0.14 0.035 305);
+  --sidebar-foreground: oklch(0.92 0.01 320);
+  --sidebar-primary: oklch(0.78 0.2 330);
+  --sidebar-primary-foreground: oklch(0.16 0.04 305);
+  --sidebar-accent: oklch(0.23 0.04 305);
+  --sidebar-accent-foreground: oklch(0.96 0.01 320);
+  --sidebar-border: oklch(1 0 0 / 6%);
+  --sidebar-ring: oklch(0.78 0.2 330 / 60%);
+
+  --gradient-primary: linear-gradient(135deg, oklch(0.78 0.2 330), oklch(0.85 0.17 85));
+  --gradient-glass: linear-gradient(135deg, oklch(1 0 0 / 6%), oklch(1 0 0 / 2%));
+  --shadow-glow: 0 0 40px oklch(0.78 0.2 330 / 25%);
+  --shadow-glow-accent: 0 0 40px oklch(0.85 0.17 85 / 25%);
+  --shadow-card: 0 8px 32px oklch(0 0 0 / 40%);
+}
+
+/* ============= Theme: Forest Light ============= */
+:root[data-theme="forest"] {
+  color-scheme: light;
+
+  --background: oklch(0.98 0.015 100);
+  --foreground: oklch(0.22 0.04 150);
+
+  --card: oklch(1 0 0 / 80%);
+  --card-foreground: oklch(0.22 0.04 150);
+  --popover: oklch(0.99 0.01 100);
+  --popover-foreground: oklch(0.22 0.04 150);
+
+  --primary: oklch(0.5 0.13 150);
+  --primary-foreground: oklch(0.98 0.01 100);
+  --primary-glow: oklch(0.5 0.15 150 / 40%);
+
+  --secondary: oklch(0.93 0.02 110);
+  --secondary-foreground: oklch(0.22 0.04 150);
+
+  --muted: oklch(0.94 0.015 110);
+  --muted-foreground: oklch(0.45 0.03 140);
+
+  --accent: oklch(0.7 0.17 50);
+  --accent-foreground: oklch(0.18 0.04 150);
+
+  --success: oklch(0.55 0.16 150);
+  --success-foreground: oklch(0.98 0.01 100);
+  --warning: oklch(0.75 0.16 70);
+  --warning-foreground: oklch(0.2 0.04 150);
+  --destructive: oklch(0.6 0.22 25);
+  --destructive-foreground: oklch(0.98 0.01 100);
+
+  --border: oklch(0.22 0.04 150 / 12%);
+  --input: oklch(0.22 0.04 150 / 14%);
+  --ring: oklch(0.5 0.13 150 / 50%);
+
+  --chart-1: oklch(0.5 0.13 150);
+  --chart-2: oklch(0.7 0.17 50);
+  --chart-3: oklch(0.6 0.15 200);
+  --chart-4: oklch(0.65 0.18 100);
+  --chart-5: oklch(0.6 0.22 25);
+
+  --sidebar: oklch(0.95 0.02 110);
+  --sidebar-foreground: oklch(0.22 0.04 150);
+  --sidebar-primary: oklch(0.5 0.13 150);
+  --sidebar-primary-foreground: oklch(0.98 0.01 100);
+  --sidebar-accent: oklch(0.9 0.025 110);
+  --sidebar-accent-foreground: oklch(0.22 0.04 150);
+  --sidebar-border: oklch(0.22 0.04 150 / 10%);
+  --sidebar-ring: oklch(0.5 0.13 150 / 50%);
+
+  --gradient-primary: linear-gradient(135deg, oklch(0.5 0.13 150), oklch(0.7 0.17 50));
+  --gradient-glass: linear-gradient(135deg, oklch(1 0 0 / 70%), oklch(1 0 0 / 40%));
+  --shadow-glow: 0 0 40px oklch(0.5 0.13 150 / 18%);
+  --shadow-glow-accent: 0 0 40px oklch(0.7 0.17 50 / 18%);
+  --shadow-card: 0 8px 32px oklch(0.22 0.04 150 / 12%);
+}
+
 @layer base {
   html {
     color-scheme: dark;
+  }
+  html:has(:root[data-theme="forest"]),
+  :root[data-theme="forest"] {
+    color-scheme: light;
   }
   * {
     border-color: var(--color-border);
@@ -127,6 +245,16 @@
       radial-gradient(circle at 15% 10%, oklch(0.82 0.15 210 / 8%), transparent 50%),
       radial-gradient(circle at 85% 90%, oklch(0.78 0.2 155 / 6%), transparent 50%);
     background-attachment: fixed;
+  }
+  :root[data-theme="purple"] body {
+    background-image:
+      radial-gradient(circle at 15% 10%, oklch(0.78 0.2 330 / 10%), transparent 50%),
+      radial-gradient(circle at 85% 90%, oklch(0.85 0.17 85 / 7%), transparent 50%);
+  }
+  :root[data-theme="forest"] body {
+    background-image:
+      radial-gradient(circle at 15% 10%, oklch(0.5 0.13 150 / 8%), transparent 50%),
+      radial-gradient(circle at 85% 90%, oklch(0.7 0.17 50 / 6%), transparent 50%);
   }
   .font-mono {
     font-family: var(--font-mono);

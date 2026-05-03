@@ -380,9 +380,43 @@ function POSPage() {
         </GlassCard>
 
         <div className="w-72 flex flex-col gap-3">
+          <GlassCard className="space-y-2 p-3">
+            <Label className="text-xs flex items-center gap-2"><UserPlus className="size-3" /> Cliente</Label>
+            <Select value={customerId || "none"} onValueChange={(v) => setCustomerId(v === "none" ? "" : v)}>
+              <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Consumidor final" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Consumidor final</SelectItem>
+                {customers.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}{Number(c.discount_default) > 0 ? ` · ${c.discount_default}%` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </GlassCard>
           <GlassCard className="text-center">
+            {totalDiscount > 0 && (
+              <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                <span>Subtotal</span><span className="font-mono">{formatCurrency(subtotal)}</span>
+              </div>
+            )}
+            {totalDiscount > 0 && (
+              <div className="flex justify-between text-xs text-success mb-2">
+                <span>Descuentos</span><span className="font-mono">−{formatCurrency(totalDiscount)}</span>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground uppercase">Total</p>
             <p className="text-4xl font-bold font-mono text-gradient mt-1">{formatCurrency(total)}</p>
+            {result.applied.length > 0 && (
+              <div className="mt-2 text-[11px] text-left space-y-0.5">
+                {result.applied.map((a, i) => (
+                  <div key={i} className="flex justify-between text-muted-foreground">
+                    <span className="truncate">{a.rule_name}</span>
+                    <span className="font-mono">−{formatCurrency(a.amount)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </GlassCard>
           <Button
             size="lg"

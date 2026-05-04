@@ -116,7 +116,7 @@ export const ownerUpdateTeamRole = createServerFn({ method: "POST" })
       await assertBranchInCompany(supabase, data.branchId ?? null, companyId);
     }
     // Look up target user to update profile name and protect owner/super_admin
-    const { data: target, error: tErr } = await supabase
+    const { data: target, error: tErr } = await supabaseAdmin
       .from("user_roles").select("user_id, role")
       .eq("id", data.roleId).eq("company_id", companyId).maybeSingle();
     if (tErr) throw new Error(tErr.message);

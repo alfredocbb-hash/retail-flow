@@ -891,6 +891,7 @@ export type Database = {
       }
       user_roles: {
         Row: {
+          branch_id: string | null
           company_id: string | null
           created_at: string
           id: string
@@ -898,6 +899,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          branch_id?: string | null
           company_id?: string | null
           created_at?: string
           id?: string
@@ -905,6 +907,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          branch_id?: string | null
           company_id?: string | null
           created_at?: string
           id?: string
@@ -912,6 +915,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "user_roles_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "user_roles_company_id_fkey"
             columns: ["company_id"]
@@ -932,6 +942,8 @@ export type Database = {
       get_company_users: {
         Args: { _company_id: string }
         Returns: {
+          branch_id: string
+          branch_name: string
           created_at: string
           email: string
           full_name: string

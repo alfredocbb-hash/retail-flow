@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GlassCard } from "@/components/GlassCard";
 import { ShoppingBag, Copy, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
@@ -17,18 +18,23 @@ function PortalAdmin() {
   const [slug, setSlug] = useState("");
   const [welcome, setWelcome] = useState("");
   const [minOrder, setMinOrder] = useState("0");
+  const [portalBranch, setPortalBranch] = useState<string>("");
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!company) return;
-    supabase.from("companies").select("customer_portal_slug, portal_welcome, portal_min_order")
+    supabase.from("companies").select("customer_portal_slug, portal_welcome, portal_min_order, portal_branch_id")
       .eq("id", company.id).maybeSingle().then(({ data }) => {
         if (data) {
           setSlug(data.customer_portal_slug ?? "");
           setWelcome(data.portal_welcome ?? "");
           setMinOrder(String(data.portal_min_order ?? 0));
+          setPortalBranch((data as { portal_branch_id: string | null }).portal_branch_id ?? "");
         }
       });
+    supabase.from("branches").select("id, name").eq("company_id", company.id).eq("active", true).order("name")
+      .then(({ data }) => setBranches((data ?? []) as { id: string; name: string }[]));
   }, [company]);
 
   if (!company) return null;
@@ -45,6 +51,7 @@ function PortalAdmin() {
       customer_portal_slug: cleanSlug || null,
       portal_welcome: welcome || null,
       portal_min_order: Number(minOrder) || 0,
+      portal_branch_id: portalBranch || null,
     }).eq("id", company.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
@@ -82,6 +89,17 @@ function PortalAdmin() {
         <div>
           <Label>Pedido mínimo</Label>
           <Input type="number" min={0} step="0.01" value={minOrder} onChange={(e) => setMinOrder(e.target.value)} className="mt-1" />
+        </div>
+        <div>
+          <Label>Sucursal del portal</Label>
+          <Select value={portalBranch || "none"} onValueChange={(v) => setPortalBranch(v === "none" ? "" : v)}>
+            <SelectTrigger className="mt-1"><SelectValue placeholder="Seleccionar…" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Sin asignar (no se muestra stock)</SelectItem>
+              {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <p className="text-[11px] text-muted-foreground mt-1">El stock visible en el catálogo y los pedidos se tomarán de esta sucursal.</p>
         </div>
         <Button onClick={save} disabled={saving}>{saving ? "Guardando…" : "Guardar"}</Button>
       </GlassCard>

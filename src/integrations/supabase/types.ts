@@ -112,12 +112,16 @@ export type Database = {
           contact_email: string | null
           created_at: string
           cuit: string | null
+          customer_portal_slug: string | null
           direccion: string | null
           id: string
           logo_url: string | null
           modo_fiscal: string
+          module_customer_portal: boolean
           name: string
           plan_type: Database["public"]["Enums"]["plan_type"]
+          portal_min_order: number
+          portal_welcome: string | null
           punto_venta: number | null
           razon_social: string | null
           subscription_status: Database["public"]["Enums"]["subscription_status"]
@@ -130,12 +134,16 @@ export type Database = {
           contact_email?: string | null
           created_at?: string
           cuit?: string | null
+          customer_portal_slug?: string | null
           direccion?: string | null
           id?: string
           logo_url?: string | null
           modo_fiscal?: string
+          module_customer_portal?: boolean
           name: string
           plan_type?: Database["public"]["Enums"]["plan_type"]
+          portal_min_order?: number
+          portal_welcome?: string | null
           punto_venta?: number | null
           razon_social?: string | null
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
@@ -148,12 +156,16 @@ export type Database = {
           contact_email?: string | null
           created_at?: string
           cuit?: string | null
+          customer_portal_slug?: string | null
           direccion?: string | null
           id?: string
           logo_url?: string | null
           modo_fiscal?: string
+          module_customer_portal?: boolean
           name?: string
           plan_type?: Database["public"]["Enums"]["plan_type"]
+          portal_min_order?: number
+          portal_welcome?: string | null
           punto_venta?: number | null
           razon_social?: string | null
           subscription_status?: Database["public"]["Enums"]["subscription_status"]
@@ -175,7 +187,10 @@ export type Database = {
           id: string
           name: string
           phone: string | null
+          portal_enabled: boolean
+          price_list_id: string | null
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           company_id: string
@@ -188,7 +203,10 @@ export type Database = {
           id?: string
           name: string
           phone?: string | null
+          portal_enabled?: boolean
+          price_list_id?: string | null
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           company_id?: string
@@ -201,7 +219,10 @@ export type Database = {
           id?: string
           name?: string
           phone?: string | null
+          portal_enabled?: boolean
+          price_list_id?: string | null
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -209,6 +230,56 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deliveries: {
+        Row: {
+          assigned_at: string | null
+          created_at: string
+          delivered_at: string | null
+          driver_id: string | null
+          id: string
+          notes: string | null
+          order_id: string
+          picked_up_at: string | null
+          proof_photo_url: string | null
+          signature_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          driver_id?: string | null
+          id?: string
+          notes?: string | null
+          order_id: string
+          picked_up_at?: string | null
+          proof_photo_url?: string | null
+          signature_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assigned_at?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          driver_id?: string | null
+          id?: string
+          notes?: string | null
+          order_id?: string
+          picked_up_at?: string | null
+          proof_photo_url?: string | null
+          signature_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deliveries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -418,6 +489,154 @@ export type Database = {
           last_number?: number
           punto_venta?: number
           tipo_comprobante?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      order_events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          location: string | null
+          note: string | null
+          order_id: string
+          status: Database["public"]["Enums"]["order_status"]
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          location?: string | null
+          note?: string | null
+          order_id: string
+          status: Database["public"]["Enums"]["order_status"]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          location?: string | null
+          note?: string | null
+          order_id?: string
+          status?: Database["public"]["Enums"]["order_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          created_at: string
+          discount: number
+          id: string
+          order_id: string
+          product_id: string | null
+          product_name: string
+          qty: number
+          subtotal: number
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string
+          discount?: number
+          id?: string
+          order_id: string
+          product_id?: string | null
+          product_name: string
+          qty: number
+          subtotal?: number
+          unit_price: number
+        }
+        Update: {
+          created_at?: string
+          discount?: number
+          id?: string
+          order_id?: string
+          product_id?: string | null
+          product_name?: string
+          qty?: number
+          subtotal?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          branch_id: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          delivery_address: string | null
+          delivery_branch_id: string | null
+          delivery_method: Database["public"]["Enums"]["order_delivery_method"]
+          delivery_notes: string | null
+          discount: number
+          id: string
+          notes: string | null
+          payment_status: Database["public"]["Enums"]["order_payment_status"]
+          requested_date: string | null
+          sale_id: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          branch_id?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          delivery_address?: string | null
+          delivery_branch_id?: string | null
+          delivery_method?: Database["public"]["Enums"]["order_delivery_method"]
+          delivery_notes?: string | null
+          discount?: number
+          id?: string
+          notes?: string | null
+          payment_status?: Database["public"]["Enums"]["order_payment_status"]
+          requested_date?: string | null
+          sale_id?: string | null
+          status?: Database["public"]["Enums"]["order_status"]
+          subtotal?: number
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          delivery_address?: string | null
+          delivery_branch_id?: string | null
+          delivery_method?: Database["public"]["Enums"]["order_delivery_method"]
+          delivery_notes?: string | null
+          discount?: number
+          id?: string
+          notes?: string | null
+          payment_status?: Database["public"]["Enums"]["order_payment_status"]
+          requested_date?: string | null
+          sale_id?: string | null
+          status?: Database["public"]["Enums"]["order_status"]
+          subtotal?: number
+          total?: number
           updated_at?: string
         }
         Relationships: []
@@ -938,6 +1157,10 @@ export type Database = {
     Functions: {
       company_is_active: { Args: { _company_id: string }; Returns: boolean }
       company_user_count: { Args: { _company_id: string }; Returns: number }
+      driver_assigned_to_order: {
+        Args: { _order_id: string; _user_id: string }
+        Returns: boolean
+      }
       find_user_id_by_email: { Args: { _email: string }; Returns: string }
       get_company_users: {
         Args: { _company_id: string }
@@ -951,6 +1174,10 @@ export type Database = {
           role_id: string
           user_id: string
         }[]
+      }
+      get_customer_id_for_user: {
+        Args: { _company_id: string; _user_id: string }
+        Returns: string
       }
       get_global_metrics: { Args: never; Returns: Json }
       get_user_company: { Args: { _user_id: string }; Returns: string }
@@ -975,6 +1202,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_portal_customer_of: {
+        Args: { _company_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       next_invoice_number: {
         Args: {
@@ -994,6 +1225,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      user_owns_order: {
+        Args: { _order_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role:
@@ -1003,8 +1238,20 @@ export type Database = {
         | "admin"
         | "supervisor"
         | "stocker"
+        | "customer"
+        | "driver"
       branch_type: "retail" | "warehouse"
       count_status: "open" | "closed"
+      order_delivery_method: "pickup" | "delivery"
+      order_payment_status: "unpaid" | "paid" | "partial"
+      order_status:
+        | "pending"
+        | "confirmed"
+        | "preparing"
+        | "ready"
+        | "in_transit"
+        | "delivered"
+        | "cancelled"
       payment_method: "cash" | "debit"
       plan_type: "basic" | "pro" | "enterprise"
       stock_movement_type:
@@ -1152,9 +1399,22 @@ export const Constants = {
         "admin",
         "supervisor",
         "stocker",
+        "customer",
+        "driver",
       ],
       branch_type: ["retail", "warehouse"],
       count_status: ["open", "closed"],
+      order_delivery_method: ["pickup", "delivery"],
+      order_payment_status: ["unpaid", "paid", "partial"],
+      order_status: [
+        "pending",
+        "confirmed",
+        "preparing",
+        "ready",
+        "in_transit",
+        "delivered",
+        "cancelled",
+      ],
       payment_method: ["cash", "debit"],
       plan_type: ["basic", "pro", "enterprise"],
       stock_movement_type: [

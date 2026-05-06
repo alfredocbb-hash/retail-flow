@@ -32,7 +32,9 @@ import { Route as PortalSlugIndexRouteImport } from './routes/portal.$slug.index
 import { Route as AppSalesIndexRouteImport } from './routes/app.sales.index'
 import { Route as AppInventoryIndexRouteImport } from './routes/app.inventory.index'
 import { Route as PortalSlugRegisterRouteImport } from './routes/portal.$slug.register'
+import { Route as PortalSlugOrdersRouteImport } from './routes/portal.$slug.orders'
 import { Route as PortalSlugLoginRouteImport } from './routes/portal.$slug.login'
+import { Route as PortalSlugCheckoutRouteImport } from './routes/portal.$slug.checkout'
 import { Route as PortalSlugCatalogRouteImport } from './routes/portal.$slug.catalog'
 import { Route as PortalSlugCartRouteImport } from './routes/portal.$slug.cart'
 import { Route as AppSalesIdRouteImport } from './routes/app.sales.$id'
@@ -160,9 +162,19 @@ const PortalSlugRegisterRoute = PortalSlugRegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => PortalSlugRoute,
 } as any)
+const PortalSlugOrdersRoute = PortalSlugOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
 const PortalSlugLoginRoute = PortalSlugLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
+const PortalSlugCheckoutRoute = PortalSlugCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => PortalSlugRoute,
 } as any)
 const PortalSlugCatalogRoute = PortalSlugCatalogRouteImport.update({
@@ -252,7 +264,9 @@ export interface FileRoutesByFullPath {
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/cart': typeof PortalSlugCartRoute
   '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
+  '/portal/$slug/checkout': typeof PortalSlugCheckoutRoute
   '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/orders': typeof PortalSlugOrdersRoute
   '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
@@ -288,7 +302,9 @@ export interface FileRoutesByTo {
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/cart': typeof PortalSlugCartRoute
   '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
+  '/portal/$slug/checkout': typeof PortalSlugCheckoutRoute
   '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/orders': typeof PortalSlugOrdersRoute
   '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory': typeof AppInventoryIndexRoute
   '/app/sales': typeof AppSalesIndexRoute
@@ -326,7 +342,9 @@ export interface FileRoutesById {
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/cart': typeof PortalSlugCartRoute
   '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
+  '/portal/$slug/checkout': typeof PortalSlugCheckoutRoute
   '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/orders': typeof PortalSlugOrdersRoute
   '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
@@ -365,7 +383,9 @@ export interface FileRouteTypes {
     | '/app/sales/$id'
     | '/portal/$slug/cart'
     | '/portal/$slug/catalog'
+    | '/portal/$slug/checkout'
     | '/portal/$slug/login'
+    | '/portal/$slug/orders'
     | '/portal/$slug/register'
     | '/app/inventory/'
     | '/app/sales/'
@@ -401,7 +421,9 @@ export interface FileRouteTypes {
     | '/app/sales/$id'
     | '/portal/$slug/cart'
     | '/portal/$slug/catalog'
+    | '/portal/$slug/checkout'
     | '/portal/$slug/login'
+    | '/portal/$slug/orders'
     | '/portal/$slug/register'
     | '/app/inventory'
     | '/app/sales'
@@ -438,7 +460,9 @@ export interface FileRouteTypes {
     | '/app/sales/$id'
     | '/portal/$slug/cart'
     | '/portal/$slug/catalog'
+    | '/portal/$slug/checkout'
     | '/portal/$slug/login'
+    | '/portal/$slug/orders'
     | '/portal/$slug/register'
     | '/app/inventory/'
     | '/app/sales/'
@@ -619,11 +643,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalSlugRegisterRouteImport
       parentRoute: typeof PortalSlugRoute
     }
+    '/portal/$slug/orders': {
+      id: '/portal/$slug/orders'
+      path: '/orders'
+      fullPath: '/portal/$slug/orders'
+      preLoaderRoute: typeof PortalSlugOrdersRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
     '/portal/$slug/login': {
       id: '/portal/$slug/login'
       path: '/login'
       fullPath: '/portal/$slug/login'
       preLoaderRoute: typeof PortalSlugLoginRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
+    '/portal/$slug/checkout': {
+      id: '/portal/$slug/checkout'
+      path: '/checkout'
+      fullPath: '/portal/$slug/checkout'
+      preLoaderRoute: typeof PortalSlugCheckoutRouteImport
       parentRoute: typeof PortalSlugRoute
     }
     '/portal/$slug/catalog': {
@@ -771,7 +809,9 @@ const SuperAdminRouteWithChildren = SuperAdminRoute._addFileChildren(
 interface PortalSlugRouteChildren {
   PortalSlugCartRoute: typeof PortalSlugCartRoute
   PortalSlugCatalogRoute: typeof PortalSlugCatalogRoute
+  PortalSlugCheckoutRoute: typeof PortalSlugCheckoutRoute
   PortalSlugLoginRoute: typeof PortalSlugLoginRoute
+  PortalSlugOrdersRoute: typeof PortalSlugOrdersRoute
   PortalSlugRegisterRoute: typeof PortalSlugRegisterRoute
   PortalSlugIndexRoute: typeof PortalSlugIndexRoute
 }
@@ -779,7 +819,9 @@ interface PortalSlugRouteChildren {
 const PortalSlugRouteChildren: PortalSlugRouteChildren = {
   PortalSlugCartRoute: PortalSlugCartRoute,
   PortalSlugCatalogRoute: PortalSlugCatalogRoute,
+  PortalSlugCheckoutRoute: PortalSlugCheckoutRoute,
   PortalSlugLoginRoute: PortalSlugLoginRoute,
+  PortalSlugOrdersRoute: PortalSlugOrdersRoute,
   PortalSlugRegisterRoute: PortalSlugRegisterRoute,
   PortalSlugIndexRoute: PortalSlugIndexRoute,
 }
@@ -801,3 +843,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

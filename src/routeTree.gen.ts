@@ -39,6 +39,7 @@ import { Route as PortalSlugCheckoutRouteImport } from './routes/portal.$slug.ch
 import { Route as PortalSlugCatalogRouteImport } from './routes/portal.$slug.catalog'
 import { Route as PortalSlugCartRouteImport } from './routes/portal.$slug.cart'
 import { Route as AppSalesIdRouteImport } from './routes/app.sales.$id'
+import { Route as AppOrdersIdRouteImport } from './routes/app.orders.$id'
 import { Route as AppInventoryTransfersRouteImport } from './routes/app.inventory.transfers'
 import { Route as AppInventoryReceiveRouteImport } from './routes/app.inventory.receive'
 import { Route as AppInventoryCountRouteImport } from './routes/app.inventory.count'
@@ -199,6 +200,11 @@ const AppSalesIdRoute = AppSalesIdRouteImport.update({
   path: '/sales/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOrdersIdRoute = AppOrdersIdRouteImport.update({
+  id: '/orders/$id',
+  path: '/orders/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInventoryTransfersRoute = AppInventoryTransfersRouteImport.update({
   id: '/inventory/transfers',
   path: '/inventory/transfers',
@@ -273,6 +279,7 @@ export interface FileRoutesByFullPath {
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/orders/$id': typeof AppOrdersIdRoute
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/cart': typeof PortalSlugCartRoute
   '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
@@ -313,6 +320,7 @@ export interface FileRoutesByTo {
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/orders/$id': typeof AppOrdersIdRoute
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/cart': typeof PortalSlugCartRoute
   '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
@@ -355,6 +363,7 @@ export interface FileRoutesById {
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/orders/$id': typeof AppOrdersIdRoute
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/cart': typeof PortalSlugCartRoute
   '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
@@ -398,6 +407,7 @@ export interface FileRouteTypes {
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/orders/$id'
     | '/app/sales/$id'
     | '/portal/$slug/cart'
     | '/portal/$slug/catalog'
@@ -438,6 +448,7 @@ export interface FileRouteTypes {
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/orders/$id'
     | '/app/sales/$id'
     | '/portal/$slug/cart'
     | '/portal/$slug/catalog'
@@ -479,6 +490,7 @@ export interface FileRouteTypes {
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/orders/$id'
     | '/app/sales/$id'
     | '/portal/$slug/cart'
     | '/portal/$slug/catalog'
@@ -716,6 +728,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/orders/$id': {
+      id: '/app/orders/$id'
+      path: '/orders/$id'
+      fullPath: '/app/orders/$id'
+      preLoaderRoute: typeof AppOrdersIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/inventory/transfers': {
       id: '/app/inventory/transfers'
       path: '/inventory/transfers'
@@ -797,6 +816,7 @@ interface AppRouteChildren {
   AppInventoryCountRoute: typeof AppInventoryCountRoute
   AppInventoryReceiveRoute: typeof AppInventoryReceiveRoute
   AppInventoryTransfersRoute: typeof AppInventoryTransfersRoute
+  AppOrdersIdRoute: typeof AppOrdersIdRoute
   AppSalesIdRoute: typeof AppSalesIdRoute
   AppInventoryIndexRoute: typeof AppInventoryIndexRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
@@ -818,6 +838,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInventoryCountRoute: AppInventoryCountRoute,
   AppInventoryReceiveRoute: AppInventoryReceiveRoute,
   AppInventoryTransfersRoute: AppInventoryTransfersRoute,
+  AppOrdersIdRoute: AppOrdersIdRoute,
   AppSalesIdRoute: AppSalesIdRoute,
   AppInventoryIndexRoute: AppInventoryIndexRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,

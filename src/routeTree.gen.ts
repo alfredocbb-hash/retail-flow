@@ -31,6 +31,7 @@ import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as PortalSlugIndexRouteImport } from './routes/portal.$slug.index'
 import { Route as AppSalesIndexRouteImport } from './routes/app.sales.index'
 import { Route as AppInventoryIndexRouteImport } from './routes/app.inventory.index'
+import { Route as PortalSlugLoginRouteImport } from './routes/portal.$slug.login'
 import { Route as AppSalesIdRouteImport } from './routes/app.sales.$id'
 import { Route as AppInventoryTransfersRouteImport } from './routes/app.inventory.transfers'
 import { Route as AppInventoryReceiveRouteImport } from './routes/app.inventory.receive'
@@ -151,6 +152,11 @@ const AppInventoryIndexRoute = AppInventoryIndexRouteImport.update({
   path: '/inventory/',
   getParentRoute: () => AppRoute,
 } as any)
+const PortalSlugLoginRoute = PortalSlugLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
 const AppSalesIdRoute = AppSalesIdRouteImport.update({
   id: '/sales/$id',
   path: '/sales/$id',
@@ -226,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
   '/app/sales/$id': typeof AppSalesIdRoute
+  '/portal/$slug/login': typeof PortalSlugLoginRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
   '/portal/$slug/': typeof PortalSlugIndexRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
   '/app/sales/$id': typeof AppSalesIdRoute
+  '/portal/$slug/login': typeof PortalSlugLoginRoute
   '/app/inventory': typeof AppInventoryIndexRoute
   '/app/sales': typeof AppSalesIndexRoute
   '/portal/$slug': typeof PortalSlugIndexRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
   '/app/sales/$id': typeof AppSalesIdRoute
+  '/portal/$slug/login': typeof PortalSlugLoginRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
   '/portal/$slug/': typeof PortalSlugIndexRoute
@@ -327,6 +336,7 @@ export interface FileRouteTypes {
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
     | '/app/sales/$id'
+    | '/portal/$slug/login'
     | '/app/inventory/'
     | '/app/sales/'
     | '/portal/$slug/'
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
     | '/app/sales/$id'
+    | '/portal/$slug/login'
     | '/app/inventory'
     | '/app/sales'
     | '/portal/$slug'
@@ -392,6 +403,7 @@ export interface FileRouteTypes {
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
     | '/app/sales/$id'
+    | '/portal/$slug/login'
     | '/app/inventory/'
     | '/app/sales/'
     | '/portal/$slug/'
@@ -564,6 +576,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/portal/$slug/login': {
+      id: '/portal/$slug/login'
+      path: '/login'
+      fullPath: '/portal/$slug/login'
+      preLoaderRoute: typeof PortalSlugLoginRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
     '/app/sales/$id': {
       id: '/app/sales/$id'
       path: '/sales/$id'
@@ -693,10 +712,12 @@ const SuperAdminRouteWithChildren = SuperAdminRoute._addFileChildren(
 )
 
 interface PortalSlugRouteChildren {
+  PortalSlugLoginRoute: typeof PortalSlugLoginRoute
   PortalSlugIndexRoute: typeof PortalSlugIndexRoute
 }
 
 const PortalSlugRouteChildren: PortalSlugRouteChildren = {
+  PortalSlugLoginRoute: PortalSlugLoginRoute,
   PortalSlugIndexRoute: PortalSlugIndexRoute,
 }
 

@@ -21,23 +21,35 @@ import { Route as SuperAdminPermissionsRouteImport } from './routes/super-admin.
 import { Route as SuperAdminLogsRouteImport } from './routes/super-admin.logs'
 import { Route as SuperAdminDashboardRouteImport } from './routes/super-admin.dashboard'
 import { Route as SuperAdminCompaniesRouteImport } from './routes/super-admin.companies'
+import { Route as PortalSlugRouteImport } from './routes/portal.$slug'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppProductsRouteImport } from './routes/app.products'
 import { Route as AppPosRouteImport } from './routes/app.pos'
 import { Route as AppDiscountsRouteImport } from './routes/app.discounts'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
+import { Route as PortalSlugIndexRouteImport } from './routes/portal.$slug.index'
 import { Route as AppSalesIndexRouteImport } from './routes/app.sales.index'
+import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
 import { Route as AppInventoryIndexRouteImport } from './routes/app.inventory.index'
+import { Route as PortalSlugRegisterRouteImport } from './routes/portal.$slug.register'
+import { Route as PortalSlugOrdersRouteImport } from './routes/portal.$slug.orders'
+import { Route as PortalSlugLoginRouteImport } from './routes/portal.$slug.login'
+import { Route as PortalSlugCheckoutRouteImport } from './routes/portal.$slug.checkout'
+import { Route as PortalSlugCatalogRouteImport } from './routes/portal.$slug.catalog'
+import { Route as PortalSlugCartRouteImport } from './routes/portal.$slug.cart'
 import { Route as AppSalesIdRouteImport } from './routes/app.sales.$id'
+import { Route as AppOrdersIdRouteImport } from './routes/app.orders.$id'
 import { Route as AppInventoryTransfersRouteImport } from './routes/app.inventory.transfers'
 import { Route as AppInventoryReceiveRouteImport } from './routes/app.inventory.receive'
 import { Route as AppInventoryCountRouteImport } from './routes/app.inventory.count'
 import { Route as AppInventoryAdjustmentsRouteImport } from './routes/app.inventory.adjustments'
 import { Route as AppAdminTeamRouteImport } from './routes/app.admin.team'
 import { Route as AppAdminSubscriptionRouteImport } from './routes/app.admin.subscription'
+import { Route as AppAdminPortalRouteImport } from './routes/app.admin.portal'
 import { Route as AppAdminCompanyRouteImport } from './routes/app.admin.company'
 import { Route as AppAdminBranchesRouteImport } from './routes/app.admin.branches'
+import { Route as PortalSlugOrdersIdRouteImport } from './routes/portal.$slug.orders.$id'
 
 const SuspendedRoute = SuspendedRouteImport.update({
   id: '/suspended',
@@ -99,6 +111,11 @@ const SuperAdminCompaniesRoute = SuperAdminCompaniesRouteImport.update({
   path: '/companies',
   getParentRoute: () => SuperAdminRoute,
 } as any)
+const PortalSlugRoute = PortalSlugRouteImport.update({
+  id: '/portal/$slug',
+  path: '/portal/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -129,9 +146,19 @@ const AppCustomersRoute = AppCustomersRouteImport.update({
   path: '/customers',
   getParentRoute: () => AppRoute,
 } as any)
+const PortalSlugIndexRoute = PortalSlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
 const AppSalesIndexRoute = AppSalesIndexRouteImport.update({
   id: '/sales/',
   path: '/sales/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInventoryIndexRoute = AppInventoryIndexRouteImport.update({
@@ -139,9 +166,44 @@ const AppInventoryIndexRoute = AppInventoryIndexRouteImport.update({
   path: '/inventory/',
   getParentRoute: () => AppRoute,
 } as any)
+const PortalSlugRegisterRoute = PortalSlugRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
+const PortalSlugOrdersRoute = PortalSlugOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
+const PortalSlugLoginRoute = PortalSlugLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
+const PortalSlugCheckoutRoute = PortalSlugCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
+const PortalSlugCatalogRoute = PortalSlugCatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
+const PortalSlugCartRoute = PortalSlugCartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
 const AppSalesIdRoute = AppSalesIdRouteImport.update({
   id: '/sales/$id',
   path: '/sales/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrdersIdRoute = AppOrdersIdRouteImport.update({
+  id: '/orders/$id',
+  path: '/orders/$id',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInventoryTransfersRoute = AppInventoryTransfersRouteImport.update({
@@ -174,6 +236,11 @@ const AppAdminSubscriptionRoute = AppAdminSubscriptionRouteImport.update({
   path: '/admin/subscription',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminPortalRoute = AppAdminPortalRouteImport.update({
+  id: '/admin/portal',
+  path: '/admin/portal',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminCompanyRoute = AppAdminCompanyRouteImport.update({
   id: '/admin/company',
   path: '/admin/company',
@@ -183,6 +250,11 @@ const AppAdminBranchesRoute = AppAdminBranchesRouteImport.update({
   id: '/admin/branches',
   path: '/admin/branches',
   getParentRoute: () => AppRoute,
+} as any)
+const PortalSlugOrdersIdRoute = PortalSlugOrdersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => PortalSlugOrdersRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -199,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/app/pos': typeof AppPosRoute
   '/app/products': typeof AppProductsRoute
   '/app/settings': typeof AppSettingsRoute
+  '/portal/$slug': typeof PortalSlugRouteWithChildren
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
@@ -206,15 +279,26 @@ export interface FileRoutesByFullPath {
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
+  '/app/admin/portal': typeof AppAdminPortalRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/orders/$id': typeof AppOrdersIdRoute
   '/app/sales/$id': typeof AppSalesIdRoute
+  '/portal/$slug/cart': typeof PortalSlugCartRoute
+  '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
+  '/portal/$slug/checkout': typeof PortalSlugCheckoutRoute
+  '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/orders': typeof PortalSlugOrdersRouteWithChildren
+  '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
+  '/app/orders/': typeof AppOrdersIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
+  '/portal/$slug/': typeof PortalSlugIndexRoute
+  '/portal/$slug/orders/$id': typeof PortalSlugOrdersIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -237,15 +321,26 @@ export interface FileRoutesByTo {
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
+  '/app/admin/portal': typeof AppAdminPortalRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/orders/$id': typeof AppOrdersIdRoute
   '/app/sales/$id': typeof AppSalesIdRoute
+  '/portal/$slug/cart': typeof PortalSlugCartRoute
+  '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
+  '/portal/$slug/checkout': typeof PortalSlugCheckoutRoute
+  '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/orders': typeof PortalSlugOrdersRouteWithChildren
+  '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory': typeof AppInventoryIndexRoute
+  '/app/orders': typeof AppOrdersIndexRoute
   '/app/sales': typeof AppSalesIndexRoute
+  '/portal/$slug': typeof PortalSlugIndexRoute
+  '/portal/$slug/orders/$id': typeof PortalSlugOrdersIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -262,6 +357,7 @@ export interface FileRoutesById {
   '/app/pos': typeof AppPosRoute
   '/app/products': typeof AppProductsRoute
   '/app/settings': typeof AppSettingsRoute
+  '/portal/$slug': typeof PortalSlugRouteWithChildren
   '/super-admin/companies': typeof SuperAdminCompaniesRoute
   '/super-admin/dashboard': typeof SuperAdminDashboardRoute
   '/super-admin/logs': typeof SuperAdminLogsRoute
@@ -269,15 +365,26 @@ export interface FileRoutesById {
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
+  '/app/admin/portal': typeof AppAdminPortalRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
   '/app/inventory/count': typeof AppInventoryCountRoute
   '/app/inventory/receive': typeof AppInventoryReceiveRoute
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
+  '/app/orders/$id': typeof AppOrdersIdRoute
   '/app/sales/$id': typeof AppSalesIdRoute
+  '/portal/$slug/cart': typeof PortalSlugCartRoute
+  '/portal/$slug/catalog': typeof PortalSlugCatalogRoute
+  '/portal/$slug/checkout': typeof PortalSlugCheckoutRoute
+  '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/orders': typeof PortalSlugOrdersRouteWithChildren
+  '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
+  '/app/orders/': typeof AppOrdersIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
+  '/portal/$slug/': typeof PortalSlugIndexRoute
+  '/portal/$slug/orders/$id': typeof PortalSlugOrdersIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -295,6 +402,7 @@ export interface FileRouteTypes {
     | '/app/pos'
     | '/app/products'
     | '/app/settings'
+    | '/portal/$slug'
     | '/super-admin/companies'
     | '/super-admin/dashboard'
     | '/super-admin/logs'
@@ -302,15 +410,26 @@ export interface FileRouteTypes {
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
+    | '/app/admin/portal'
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/orders/$id'
     | '/app/sales/$id'
+    | '/portal/$slug/cart'
+    | '/portal/$slug/catalog'
+    | '/portal/$slug/checkout'
+    | '/portal/$slug/login'
+    | '/portal/$slug/orders'
+    | '/portal/$slug/register'
     | '/app/inventory/'
+    | '/app/orders/'
     | '/app/sales/'
+    | '/portal/$slug/'
+    | '/portal/$slug/orders/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -333,15 +452,26 @@ export interface FileRouteTypes {
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
+    | '/app/admin/portal'
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/orders/$id'
     | '/app/sales/$id'
+    | '/portal/$slug/cart'
+    | '/portal/$slug/catalog'
+    | '/portal/$slug/checkout'
+    | '/portal/$slug/login'
+    | '/portal/$slug/orders'
+    | '/portal/$slug/register'
     | '/app/inventory'
+    | '/app/orders'
     | '/app/sales'
+    | '/portal/$slug'
+    | '/portal/$slug/orders/$id'
   id:
     | '__root__'
     | '/'
@@ -357,6 +487,7 @@ export interface FileRouteTypes {
     | '/app/pos'
     | '/app/products'
     | '/app/settings'
+    | '/portal/$slug'
     | '/super-admin/companies'
     | '/super-admin/dashboard'
     | '/super-admin/logs'
@@ -364,15 +495,26 @@ export interface FileRouteTypes {
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
+    | '/app/admin/portal'
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
     | '/app/inventory/count'
     | '/app/inventory/receive'
     | '/app/inventory/transfers'
+    | '/app/orders/$id'
     | '/app/sales/$id'
+    | '/portal/$slug/cart'
+    | '/portal/$slug/catalog'
+    | '/portal/$slug/checkout'
+    | '/portal/$slug/login'
+    | '/portal/$slug/orders'
+    | '/portal/$slug/register'
     | '/app/inventory/'
+    | '/app/orders/'
     | '/app/sales/'
+    | '/portal/$slug/'
+    | '/portal/$slug/orders/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -383,6 +525,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   SuperAdminRoute: typeof SuperAdminRouteWithChildren
   SuspendedRoute: typeof SuspendedRoute
+  PortalSlugRoute: typeof PortalSlugRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -471,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperAdminCompaniesRouteImport
       parentRoute: typeof SuperAdminRoute
     }
+    '/portal/$slug': {
+      id: '/portal/$slug'
+      path: '/portal/$slug'
+      fullPath: '/portal/$slug'
+      preLoaderRoute: typeof PortalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/settings': {
       id: '/app/settings'
       path: '/settings'
@@ -513,11 +663,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/portal/$slug/': {
+      id: '/portal/$slug/'
+      path: '/'
+      fullPath: '/portal/$slug/'
+      preLoaderRoute: typeof PortalSlugIndexRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
     '/app/sales/': {
       id: '/app/sales/'
       path: '/sales'
       fullPath: '/app/sales/'
       preLoaderRoute: typeof AppSalesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/orders/': {
+      id: '/app/orders/'
+      path: '/orders'
+      fullPath: '/app/orders/'
+      preLoaderRoute: typeof AppOrdersIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/inventory/': {
@@ -527,11 +691,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/portal/$slug/register': {
+      id: '/portal/$slug/register'
+      path: '/register'
+      fullPath: '/portal/$slug/register'
+      preLoaderRoute: typeof PortalSlugRegisterRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
+    '/portal/$slug/orders': {
+      id: '/portal/$slug/orders'
+      path: '/orders'
+      fullPath: '/portal/$slug/orders'
+      preLoaderRoute: typeof PortalSlugOrdersRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
+    '/portal/$slug/login': {
+      id: '/portal/$slug/login'
+      path: '/login'
+      fullPath: '/portal/$slug/login'
+      preLoaderRoute: typeof PortalSlugLoginRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
+    '/portal/$slug/checkout': {
+      id: '/portal/$slug/checkout'
+      path: '/checkout'
+      fullPath: '/portal/$slug/checkout'
+      preLoaderRoute: typeof PortalSlugCheckoutRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
+    '/portal/$slug/catalog': {
+      id: '/portal/$slug/catalog'
+      path: '/catalog'
+      fullPath: '/portal/$slug/catalog'
+      preLoaderRoute: typeof PortalSlugCatalogRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
+    '/portal/$slug/cart': {
+      id: '/portal/$slug/cart'
+      path: '/cart'
+      fullPath: '/portal/$slug/cart'
+      preLoaderRoute: typeof PortalSlugCartRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
     '/app/sales/$id': {
       id: '/app/sales/$id'
       path: '/sales/$id'
       fullPath: '/app/sales/$id'
       preLoaderRoute: typeof AppSalesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/orders/$id': {
+      id: '/app/orders/$id'
+      path: '/orders/$id'
+      fullPath: '/app/orders/$id'
+      preLoaderRoute: typeof AppOrdersIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/inventory/transfers': {
@@ -576,6 +789,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSubscriptionRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/admin/portal': {
+      id: '/app/admin/portal'
+      path: '/admin/portal'
+      fullPath: '/app/admin/portal'
+      preLoaderRoute: typeof AppAdminPortalRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/admin/company': {
       id: '/app/admin/company'
       path: '/admin/company'
@@ -590,6 +810,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminBranchesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/portal/$slug/orders/$id': {
+      id: '/portal/$slug/orders/$id'
+      path: '/$id'
+      fullPath: '/portal/$slug/orders/$id'
+      preLoaderRoute: typeof PortalSlugOrdersIdRouteImport
+      parentRoute: typeof PortalSlugOrdersRoute
+    }
   }
 }
 
@@ -602,14 +829,17 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppAdminBranchesRoute: typeof AppAdminBranchesRoute
   AppAdminCompanyRoute: typeof AppAdminCompanyRoute
+  AppAdminPortalRoute: typeof AppAdminPortalRoute
   AppAdminSubscriptionRoute: typeof AppAdminSubscriptionRoute
   AppAdminTeamRoute: typeof AppAdminTeamRoute
   AppInventoryAdjustmentsRoute: typeof AppInventoryAdjustmentsRoute
   AppInventoryCountRoute: typeof AppInventoryCountRoute
   AppInventoryReceiveRoute: typeof AppInventoryReceiveRoute
   AppInventoryTransfersRoute: typeof AppInventoryTransfersRoute
+  AppOrdersIdRoute: typeof AppOrdersIdRoute
   AppSalesIdRoute: typeof AppSalesIdRoute
   AppInventoryIndexRoute: typeof AppInventoryIndexRoute
+  AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppSalesIndexRoute: typeof AppSalesIndexRoute
 }
 
@@ -622,14 +852,17 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppAdminBranchesRoute: AppAdminBranchesRoute,
   AppAdminCompanyRoute: AppAdminCompanyRoute,
+  AppAdminPortalRoute: AppAdminPortalRoute,
   AppAdminSubscriptionRoute: AppAdminSubscriptionRoute,
   AppAdminTeamRoute: AppAdminTeamRoute,
   AppInventoryAdjustmentsRoute: AppInventoryAdjustmentsRoute,
   AppInventoryCountRoute: AppInventoryCountRoute,
   AppInventoryReceiveRoute: AppInventoryReceiveRoute,
   AppInventoryTransfersRoute: AppInventoryTransfersRoute,
+  AppOrdersIdRoute: AppOrdersIdRoute,
   AppSalesIdRoute: AppSalesIdRoute,
   AppInventoryIndexRoute: AppInventoryIndexRoute,
+  AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppSalesIndexRoute: AppSalesIndexRoute,
 }
 
@@ -655,6 +888,41 @@ const SuperAdminRouteWithChildren = SuperAdminRoute._addFileChildren(
   SuperAdminRouteChildren,
 )
 
+interface PortalSlugOrdersRouteChildren {
+  PortalSlugOrdersIdRoute: typeof PortalSlugOrdersIdRoute
+}
+
+const PortalSlugOrdersRouteChildren: PortalSlugOrdersRouteChildren = {
+  PortalSlugOrdersIdRoute: PortalSlugOrdersIdRoute,
+}
+
+const PortalSlugOrdersRouteWithChildren =
+  PortalSlugOrdersRoute._addFileChildren(PortalSlugOrdersRouteChildren)
+
+interface PortalSlugRouteChildren {
+  PortalSlugCartRoute: typeof PortalSlugCartRoute
+  PortalSlugCatalogRoute: typeof PortalSlugCatalogRoute
+  PortalSlugCheckoutRoute: typeof PortalSlugCheckoutRoute
+  PortalSlugLoginRoute: typeof PortalSlugLoginRoute
+  PortalSlugOrdersRoute: typeof PortalSlugOrdersRouteWithChildren
+  PortalSlugRegisterRoute: typeof PortalSlugRegisterRoute
+  PortalSlugIndexRoute: typeof PortalSlugIndexRoute
+}
+
+const PortalSlugRouteChildren: PortalSlugRouteChildren = {
+  PortalSlugCartRoute: PortalSlugCartRoute,
+  PortalSlugCatalogRoute: PortalSlugCatalogRoute,
+  PortalSlugCheckoutRoute: PortalSlugCheckoutRoute,
+  PortalSlugLoginRoute: PortalSlugLoginRoute,
+  PortalSlugOrdersRoute: PortalSlugOrdersRouteWithChildren,
+  PortalSlugRegisterRoute: PortalSlugRegisterRoute,
+  PortalSlugIndexRoute: PortalSlugIndexRoute,
+}
+
+const PortalSlugRouteWithChildren = PortalSlugRoute._addFileChildren(
+  PortalSlugRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
@@ -663,17 +931,8 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   SuperAdminRoute: SuperAdminRouteWithChildren,
   SuspendedRoute: SuspendedRoute,
+  PortalSlugRoute: PortalSlugRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

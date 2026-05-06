@@ -23,6 +23,10 @@ export interface CompanyInfo {
   subscription_status: "active" | "inactive" | "trial";
   plan_type: "basic" | "pro" | "enterprise";
   trial_ends_at: string | null;
+  module_customer_portal?: boolean;
+  customer_portal_slug?: string | null;
+  portal_min_order?: number;
+  portal_welcome?: string | null;
 }
 
 interface AuthContextValue {

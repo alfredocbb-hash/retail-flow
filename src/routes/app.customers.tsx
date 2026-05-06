@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/GlassCard";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Plus, Edit } from "lucide-react";
+import { Plus, Edit, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { inviteCustomerToPortal } from "@/server/orders.functions";
 
 export const Route = createFileRoute("/app/customers")({
   component: CustomersPage,
@@ -21,6 +22,7 @@ interface Customer {
   phone: string | null;
   email: string | null;
   discount_default: number;
+  portal_enabled?: boolean;
 }
 const empty = { id: "", name: "", document: "", phone: "", email: "", discount_default: "0" };
 
@@ -29,6 +31,8 @@ function CustomersPage() {
   const [items, setItems] = useState<Customer[]>([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
+  const [inviting, setInviting] = useState<Customer | null>(null);
+  const [invForm, setInvForm] = useState({ email: "", password: "", full_name: "" });
 
   const load = useCallback(async () => {
     if (!company) return;
@@ -85,6 +89,14 @@ function CustomersPage() {
                 <td className="px-4 py-2 text-muted-foreground">{c.email}</td>
                 <td className="px-4 py-2 text-right font-mono">{Number(c.discount_default ?? 0)}%</td>
                 <td className="px-4 py-2 text-right">
+                  {company?.module_customer_portal && (
+                    <Button size="icon" variant="ghost" onClick={() => {
+                      setInviting(c);
+                      setInvForm({ email: c.email ?? "", password: "", full_name: c.name });
+                    }} title="Habilitar en portal">
+                      <UserPlus className={`size-4 ${c.portal_enabled ? "text-success" : ""}`} />
+                    </Button>
+                  )}
                   <Button size="icon" variant="ghost" onClick={() => { setForm({ ...c, document: c.document ?? "", phone: c.phone ?? "", email: c.email ?? "", discount_default: String(c.discount_default ?? 0) }); setOpen(true); }}>
                     <Edit className="size-4" />
                   </Button>
@@ -115,6 +127,29 @@ function CustomersPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
             <Button onClick={save} disabled={!form.name}>Guardar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!inviting} onOpenChange={(v) => !v && setInviting(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Habilitar en portal</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div><Label>Nombre</Label><Input value={invForm.full_name} onChange={(e) => setInvForm({ ...invForm, full_name: e.target.value })} /></div>
+            <div><Label>Email *</Label><Input type="email" value={invForm.email} onChange={(e) => setInvForm({ ...invForm, email: e.target.value })} /></div>
+            <div><Label>Contraseña inicial *</Label><Input type="text" value={invForm.password} onChange={(e) => setInvForm({ ...invForm, password: e.target.value })} placeholder="mín. 8 caracteres" /></div>
+            <p className="text-xs text-muted-foreground">Compartile estas credenciales para que ingrese al portal.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInviting(null)}>Cancelar</Button>
+            <Button disabled={!inviting || !invForm.email || invForm.password.length < 8} onClick={async () => {
+              if (!inviting) return;
+              try {
+                await inviteCustomerToPortal({ data: { customer_id: inviting.id, email: invForm.email, password: invForm.password, full_name: invForm.full_name } });
+                toast.success("Cliente habilitado en el portal");
+                setInviting(null); load();
+              } catch (e) { toast.error(e instanceof Error ? e.message : "Error"); }
+            }}>Habilitar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

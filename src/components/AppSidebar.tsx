@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, ShoppingCart, Package, Receipt, Users, Settings,
-  LogOut, Store, Shield, Building2, UserCog, CreditCard, ChevronDown, Warehouse, PackagePlus, ClipboardEdit, ArrowRightLeft, ClipboardList, Boxes, Percent,
+  LogOut, Store, Shield, Building2, UserCog, CreditCard, ChevronDown, Warehouse, PackagePlus, ClipboardEdit, ArrowRightLeft, ClipboardList, Boxes, Percent, Truck, ShoppingBag,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useBranch } from "@/lib/branch-context";
@@ -59,11 +59,25 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const dynamicGroups: NavGroup[] = useMemo(() => {
+    const base = [...groups];
+    if (company?.module_customer_portal) {
+      base.splice(1, 0, {
+        id: "portal", label: "Portal de clientes", items: [
+          { to: "/app/orders", label: "Pedidos", icon: ShoppingBag, module: "orders" },
+          { to: "/app/deliveries", label: "Entregas", icon: Truck, module: "deliveries" },
+          { to: "/app/admin/portal", label: "Configurar portal", icon: Settings, module: "admin_portal" },
+        ],
+      });
+    }
+    return base;
+  }, [company?.module_customer_portal]);
+
   const visibleGroups = useMemo(() =>
-    groups.map((g) => ({ ...g, items: g.items.filter((i) => can(i.module)) }))
+    dynamicGroups.map((g) => ({ ...g, items: g.items.filter((i) => can(i.module)) }))
           .filter((g) => g.items.length > 0)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  , [can]);
+  , [can, dynamicGroups]);
 
   const initialOpen = useMemo(() => {
     const o: Record<string, boolean> = {};

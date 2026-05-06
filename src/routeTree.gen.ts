@@ -46,6 +46,7 @@ import { Route as AppInventoryCountRouteImport } from './routes/app.inventory.co
 import { Route as AppInventoryAdjustmentsRouteImport } from './routes/app.inventory.adjustments'
 import { Route as AppAdminTeamRouteImport } from './routes/app.admin.team'
 import { Route as AppAdminSubscriptionRouteImport } from './routes/app.admin.subscription'
+import { Route as AppAdminPortalRouteImport } from './routes/app.admin.portal'
 import { Route as AppAdminCompanyRouteImport } from './routes/app.admin.company'
 import { Route as AppAdminBranchesRouteImport } from './routes/app.admin.branches'
 import { Route as PortalSlugOrdersIdRouteImport } from './routes/portal.$slug.orders.$id'
@@ -235,6 +236,11 @@ const AppAdminSubscriptionRoute = AppAdminSubscriptionRouteImport.update({
   path: '/admin/subscription',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminPortalRoute = AppAdminPortalRouteImport.update({
+  id: '/admin/portal',
+  path: '/admin/portal',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminCompanyRoute = AppAdminCompanyRouteImport.update({
   id: '/admin/company',
   path: '/admin/company',
@@ -273,6 +279,7 @@ export interface FileRoutesByFullPath {
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
+  '/app/admin/portal': typeof AppAdminPortalRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
+  '/app/admin/portal': typeof AppAdminPortalRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/super-admin/users': typeof SuperAdminUsersRoute
   '/app/admin/branches': typeof AppAdminBranchesRoute
   '/app/admin/company': typeof AppAdminCompanyRoute
+  '/app/admin/portal': typeof AppAdminPortalRoute
   '/app/admin/subscription': typeof AppAdminSubscriptionRoute
   '/app/admin/team': typeof AppAdminTeamRoute
   '/app/inventory/adjustments': typeof AppInventoryAdjustmentsRoute
@@ -401,6 +410,7 @@ export interface FileRouteTypes {
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
+    | '/app/admin/portal'
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
@@ -442,6 +452,7 @@ export interface FileRouteTypes {
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
+    | '/app/admin/portal'
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
@@ -484,6 +495,7 @@ export interface FileRouteTypes {
     | '/super-admin/users'
     | '/app/admin/branches'
     | '/app/admin/company'
+    | '/app/admin/portal'
     | '/app/admin/subscription'
     | '/app/admin/team'
     | '/app/inventory/adjustments'
@@ -777,6 +789,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSubscriptionRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/admin/portal': {
+      id: '/app/admin/portal'
+      path: '/admin/portal'
+      fullPath: '/app/admin/portal'
+      preLoaderRoute: typeof AppAdminPortalRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/admin/company': {
       id: '/app/admin/company'
       path: '/admin/company'
@@ -810,6 +829,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppAdminBranchesRoute: typeof AppAdminBranchesRoute
   AppAdminCompanyRoute: typeof AppAdminCompanyRoute
+  AppAdminPortalRoute: typeof AppAdminPortalRoute
   AppAdminSubscriptionRoute: typeof AppAdminSubscriptionRoute
   AppAdminTeamRoute: typeof AppAdminTeamRoute
   AppInventoryAdjustmentsRoute: typeof AppInventoryAdjustmentsRoute
@@ -832,6 +852,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppAdminBranchesRoute: AppAdminBranchesRoute,
   AppAdminCompanyRoute: AppAdminCompanyRoute,
+  AppAdminPortalRoute: AppAdminPortalRoute,
   AppAdminSubscriptionRoute: AppAdminSubscriptionRoute,
   AppAdminTeamRoute: AppAdminTeamRoute,
   AppInventoryAdjustmentsRoute: AppInventoryAdjustmentsRoute,
@@ -915,3 +936,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

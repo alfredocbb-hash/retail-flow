@@ -85,7 +85,7 @@ function CatalogPage() {
     const m: Record<string, { final: number; hasDiscount: boolean }> = {};
     for (const p of items) {
       const res = computeDiscounts(
-        [{ product_id: p.id, qty: 1, unit_price: Number(p.sale_price), category: p.category, volume_m3: Number(p.volume_m3 ?? 0) }],
+        [{ product_id: p.id, product_name: p.name, qty: 1, unit_price: Number(p.sale_price), category: p.category, volume_m3: Number(p.volume_m3 ?? 0) }],
         customer ? { id: customer.id, discount_default: Number(customer.discount_default) } : null,
         rules,
       );

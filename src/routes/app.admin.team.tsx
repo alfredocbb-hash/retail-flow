@@ -34,7 +34,7 @@ interface Member {
   branchName: string | null;
 }
 
-type AssignableRole = "admin" | "supervisor" | "cashier" | "stocker";
+type AssignableRole = "admin" | "supervisor" | "cashier" | "stocker" | "driver";
 const ROLE_LABEL: Record<string, string> = {
   super_admin: "Super Admin",
   owner: "Dueño",
@@ -42,12 +42,15 @@ const ROLE_LABEL: Record<string, string> = {
   supervisor: "Supervisor",
   cashier: "Cajero",
   stocker: "Repositor",
+  driver: "Repartidor",
+  customer: "Cliente",
 };
 const ASSIGNABLE: { value: AssignableRole; label: string }[] = [
   { value: "admin", label: "Administración" },
   { value: "supervisor", label: "Supervisor" },
   { value: "cashier", label: "Cajero" },
   { value: "stocker", label: "Repositor" },
+  { value: "driver", label: "Repartidor" },
 ];
 
 function genPwd() {

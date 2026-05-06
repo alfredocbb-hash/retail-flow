@@ -26,6 +26,7 @@ interface Company {
   plan_type: "basic" | "pro" | "enterprise";
   created_at: string;
   user_limit: number;
+  module_customer_portal?: boolean;
 }
 
 function CompaniesPage() {
@@ -149,6 +150,13 @@ function CompaniesPage() {
     load();
   };
 
+  const togglePortal = async (c: Company, on: boolean) => {
+    const { error } = await supabase.from("companies").update({ module_customer_portal: on }).eq("id", c.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(on ? "Portal habilitado" : "Portal deshabilitado");
+    load();
+  };
+
   const changePlan = async (c: Company, plan: string) => {
     const { error } = await supabase.from("companies").update({ plan_type: plan as Company["plan_type"] }).eq("id", c.id);
     if (error) { toast.error(error.message); return; }
@@ -221,6 +229,8 @@ function CompaniesPage() {
               </div>
               <Label className="text-xs">Usuarios</Label>
               <span className="text-xs font-mono text-muted-foreground">Límite: {c.user_limit ?? 3}</span>
+              <Label className="text-xs">Portal clientes</Label>
+              <Switch checked={!!c.module_customer_portal} onCheckedChange={(v) => togglePortal(c, v)} />
             </div>
           </GlassCard>
         ))}

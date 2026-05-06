@@ -30,6 +30,7 @@ import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as PortalSlugIndexRouteImport } from './routes/portal.$slug.index'
 import { Route as AppSalesIndexRouteImport } from './routes/app.sales.index'
+import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
 import { Route as AppInventoryIndexRouteImport } from './routes/app.inventory.index'
 import { Route as PortalSlugRegisterRouteImport } from './routes/portal.$slug.register'
 import { Route as PortalSlugOrdersRouteImport } from './routes/portal.$slug.orders'
@@ -151,6 +152,11 @@ const PortalSlugIndexRoute = PortalSlugIndexRouteImport.update({
 const AppSalesIndexRoute = AppSalesIndexRouteImport.update({
   id: '/sales/',
   path: '/sales/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInventoryIndexRoute = AppInventoryIndexRouteImport.update({
@@ -275,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/portal/$slug/orders': typeof PortalSlugOrdersRouteWithChildren
   '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
+  '/app/orders/': typeof AppOrdersIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
   '/portal/$slug/': typeof PortalSlugIndexRoute
   '/portal/$slug/orders/$id': typeof PortalSlugOrdersIdRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/portal/$slug/orders': typeof PortalSlugOrdersRouteWithChildren
   '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory': typeof AppInventoryIndexRoute
+  '/app/orders': typeof AppOrdersIndexRoute
   '/app/sales': typeof AppSalesIndexRoute
   '/portal/$slug': typeof PortalSlugIndexRoute
   '/portal/$slug/orders/$id': typeof PortalSlugOrdersIdRoute
@@ -355,6 +363,7 @@ export interface FileRoutesById {
   '/portal/$slug/orders': typeof PortalSlugOrdersRouteWithChildren
   '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
+  '/app/orders/': typeof AppOrdersIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
   '/portal/$slug/': typeof PortalSlugIndexRoute
   '/portal/$slug/orders/$id': typeof PortalSlugOrdersIdRoute
@@ -397,6 +406,7 @@ export interface FileRouteTypes {
     | '/portal/$slug/orders'
     | '/portal/$slug/register'
     | '/app/inventory/'
+    | '/app/orders/'
     | '/app/sales/'
     | '/portal/$slug/'
     | '/portal/$slug/orders/$id'
@@ -436,6 +446,7 @@ export interface FileRouteTypes {
     | '/portal/$slug/orders'
     | '/portal/$slug/register'
     | '/app/inventory'
+    | '/app/orders'
     | '/app/sales'
     | '/portal/$slug'
     | '/portal/$slug/orders/$id'
@@ -476,6 +487,7 @@ export interface FileRouteTypes {
     | '/portal/$slug/orders'
     | '/portal/$slug/register'
     | '/app/inventory/'
+    | '/app/orders/'
     | '/app/sales/'
     | '/portal/$slug/'
     | '/portal/$slug/orders/$id'
@@ -641,6 +653,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/orders/': {
+      id: '/app/orders/'
+      path: '/orders'
+      fullPath: '/app/orders/'
+      preLoaderRoute: typeof AppOrdersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/inventory/': {
       id: '/app/inventory/'
       path: '/inventory'
@@ -780,6 +799,7 @@ interface AppRouteChildren {
   AppInventoryTransfersRoute: typeof AppInventoryTransfersRoute
   AppSalesIdRoute: typeof AppSalesIdRoute
   AppInventoryIndexRoute: typeof AppInventoryIndexRoute
+  AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppSalesIndexRoute: typeof AppSalesIndexRoute
 }
 
@@ -800,6 +820,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInventoryTransfersRoute: AppInventoryTransfersRoute,
   AppSalesIdRoute: AppSalesIdRoute,
   AppInventoryIndexRoute: AppInventoryIndexRoute,
+  AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppSalesIndexRoute: AppSalesIndexRoute,
 }
 

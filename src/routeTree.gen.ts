@@ -31,6 +31,7 @@ import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as PortalSlugIndexRouteImport } from './routes/portal.$slug.index'
 import { Route as AppSalesIndexRouteImport } from './routes/app.sales.index'
 import { Route as AppInventoryIndexRouteImport } from './routes/app.inventory.index'
+import { Route as PortalSlugRegisterRouteImport } from './routes/portal.$slug.register'
 import { Route as PortalSlugLoginRouteImport } from './routes/portal.$slug.login'
 import { Route as AppSalesIdRouteImport } from './routes/app.sales.$id'
 import { Route as AppInventoryTransfersRouteImport } from './routes/app.inventory.transfers'
@@ -152,6 +153,11 @@ const AppInventoryIndexRoute = AppInventoryIndexRouteImport.update({
   path: '/inventory/',
   getParentRoute: () => AppRoute,
 } as any)
+const PortalSlugRegisterRoute = PortalSlugRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => PortalSlugRoute,
+} as any)
 const PortalSlugLoginRoute = PortalSlugLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -233,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
   '/portal/$slug/': typeof PortalSlugIndexRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory': typeof AppInventoryIndexRoute
   '/app/sales': typeof AppSalesIndexRoute
   '/portal/$slug': typeof PortalSlugIndexRoute
@@ -301,6 +309,7 @@ export interface FileRoutesById {
   '/app/inventory/transfers': typeof AppInventoryTransfersRoute
   '/app/sales/$id': typeof AppSalesIdRoute
   '/portal/$slug/login': typeof PortalSlugLoginRoute
+  '/portal/$slug/register': typeof PortalSlugRegisterRoute
   '/app/inventory/': typeof AppInventoryIndexRoute
   '/app/sales/': typeof AppSalesIndexRoute
   '/portal/$slug/': typeof PortalSlugIndexRoute
@@ -337,6 +346,7 @@ export interface FileRouteTypes {
     | '/app/inventory/transfers'
     | '/app/sales/$id'
     | '/portal/$slug/login'
+    | '/portal/$slug/register'
     | '/app/inventory/'
     | '/app/sales/'
     | '/portal/$slug/'
@@ -370,6 +380,7 @@ export interface FileRouteTypes {
     | '/app/inventory/transfers'
     | '/app/sales/$id'
     | '/portal/$slug/login'
+    | '/portal/$slug/register'
     | '/app/inventory'
     | '/app/sales'
     | '/portal/$slug'
@@ -404,6 +415,7 @@ export interface FileRouteTypes {
     | '/app/inventory/transfers'
     | '/app/sales/$id'
     | '/portal/$slug/login'
+    | '/portal/$slug/register'
     | '/app/inventory/'
     | '/app/sales/'
     | '/portal/$slug/'
@@ -576,6 +588,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/portal/$slug/register': {
+      id: '/portal/$slug/register'
+      path: '/register'
+      fullPath: '/portal/$slug/register'
+      preLoaderRoute: typeof PortalSlugRegisterRouteImport
+      parentRoute: typeof PortalSlugRoute
+    }
     '/portal/$slug/login': {
       id: '/portal/$slug/login'
       path: '/login'
@@ -713,11 +732,13 @@ const SuperAdminRouteWithChildren = SuperAdminRoute._addFileChildren(
 
 interface PortalSlugRouteChildren {
   PortalSlugLoginRoute: typeof PortalSlugLoginRoute
+  PortalSlugRegisterRoute: typeof PortalSlugRegisterRoute
   PortalSlugIndexRoute: typeof PortalSlugIndexRoute
 }
 
 const PortalSlugRouteChildren: PortalSlugRouteChildren = {
   PortalSlugLoginRoute: PortalSlugLoginRoute,
+  PortalSlugRegisterRoute: PortalSlugRegisterRoute,
   PortalSlugIndexRoute: PortalSlugIndexRoute,
 }
 

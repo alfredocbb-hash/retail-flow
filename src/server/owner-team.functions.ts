@@ -7,7 +7,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 type AuthedClient = SupabaseClient<Database>;
 
-const ALLOWED_ROLES = ["admin", "supervisor", "cashier", "stocker"] as const;
+const ALLOWED_ROLES = ["admin", "supervisor", "cashier", "stocker", "driver"] as const;
 
 async function assertManagerCompany(supabase: AuthedClient, callerId: string): Promise<string> {
   const { data: companyId, error: cErr } = await supabase.rpc("get_user_company", { _user_id: callerId });

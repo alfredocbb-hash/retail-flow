@@ -16,6 +16,7 @@ export interface PortalCompany {
   customer_portal_slug: string;
   portal_welcome: string | null;
   portal_min_order: number;
+  portal_branch_id: string | null;
 }
 
 function PortalLayout() {
@@ -30,7 +31,7 @@ function PortalLayout() {
     let cancelled = false;
     (async () => {
       const { data } = await supabase.from("companies")
-        .select("id, name, logo_url, customer_portal_slug, portal_welcome, portal_min_order, module_customer_portal, subscription_status")
+        .select("id, name, logo_url, customer_portal_slug, portal_welcome, portal_min_order, portal_branch_id, module_customer_portal, subscription_status")
         .eq("customer_portal_slug", slug).maybeSingle();
       if (cancelled) return;
       if (!data || !data.module_customer_portal || !["active", "trial"].includes(data.subscription_status)) {

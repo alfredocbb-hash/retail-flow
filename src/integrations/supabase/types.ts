@@ -120,6 +120,7 @@ export type Database = {
           module_customer_portal: boolean
           name: string
           plan_type: Database["public"]["Enums"]["plan_type"]
+          portal_branch_id: string | null
           portal_min_order: number
           portal_welcome: string | null
           punto_venta: number | null
@@ -142,6 +143,7 @@ export type Database = {
           module_customer_portal?: boolean
           name: string
           plan_type?: Database["public"]["Enums"]["plan_type"]
+          portal_branch_id?: string | null
           portal_min_order?: number
           portal_welcome?: string | null
           punto_venta?: number | null
@@ -164,6 +166,7 @@ export type Database = {
           module_customer_portal?: boolean
           name?: string
           plan_type?: Database["public"]["Enums"]["plan_type"]
+          portal_branch_id?: string | null
           portal_min_order?: number
           portal_welcome?: string | null
           punto_venta?: number | null
@@ -649,6 +652,8 @@ export type Database = {
           company_id: string
           cost_price: number
           created_at: string
+          description: string | null
+          featured: boolean
           id: string
           image_url: string | null
           iva_rate: number
@@ -668,6 +673,8 @@ export type Database = {
           company_id: string
           cost_price?: number
           created_at?: string
+          description?: string | null
+          featured?: boolean
           id?: string
           image_url?: string | null
           iva_rate?: number
@@ -687,6 +694,8 @@ export type Database = {
           company_id?: string
           cost_price?: number
           created_at?: string
+          description?: string | null
+          featured?: boolean
           id?: string
           image_url?: string | null
           iva_rate?: number

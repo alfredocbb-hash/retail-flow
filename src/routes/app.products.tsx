@@ -31,6 +31,9 @@ interface Product {
   active: boolean;
   unit: string;
   volume_m3: number;
+  image_url: string | null;
+  description: string | null;
+  featured: boolean;
 }
 
 const empty = {
@@ -45,6 +48,9 @@ const empty = {
   min_stock: "0",
   unit: "unidad",
   volume_m3: "0",
+  image_url: "",
+  description: "",
+  featured: false,
 };
 
 function ProductsPage() {
@@ -55,6 +61,7 @@ function ProductsPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(empty);
   const [branchStock, setBranchStock] = useState<Record<string, number>>({});
+  const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
     if (!company) return;
@@ -101,8 +108,26 @@ function ProductsPage() {
       min_stock: String(p.min_stock),
       unit: p.unit ?? "unidad",
       volume_m3: String(p.volume_m3 ?? 0),
+      image_url: p.image_url ?? "",
+      description: p.description ?? "",
+      featured: !!p.featured,
     });
     setOpen(true);
+  };
+
+  const onImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !company) return;
+    if (file.size > 3 * 1024 * 1024) { toast.error("La imagen supera 3MB"); return; }
+    setUploading(true);
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${company.id}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from("product-images").upload(path, file, { upsert: false, contentType: file.type });
+    setUploading(false);
+    e.target.value = "";
+    if (error) { toast.error(error.message); return; }
+    const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+    setForm((f) => ({ ...f, image_url: data.publicUrl }));
   };
 
   const save = async () => {
@@ -119,6 +144,9 @@ function ProductsPage() {
       min_stock: Number(form.min_stock) || 0,
       unit: form.unit || "unidad",
       volume_m3: Number(form.volume_m3) || 0,
+      image_url: form.image_url || null,
+      description: form.description || null,
+      featured: !!form.featured,
     };
     let productId = form.id;
     if (form.id) {
@@ -245,6 +273,7 @@ function ProductsPage() {
           <table className="w-full text-sm">
             <thead className="bg-muted/30 text-xs text-muted-foreground">
               <tr className="text-left">
+                <th className="px-2 py-2 w-12"></th>
                 <th className="px-4 py-2">Producto</th>
                 <th className="px-4 py-2">SKU / Código</th>
                 <th className="px-4 py-2 text-right">Costo</th>
@@ -259,6 +288,11 @@ function ProductsPage() {
                 const critical = realStock <= Number(p.min_stock);
                 return (
                   <tr key={p.id} className="border-t border-border">
+                    <td className="px-2 py-2">
+                      {p.image_url
+                        ? <img src={p.image_url} alt={p.name} className="size-10 rounded object-cover" />
+                        : <div className="size-10 rounded bg-muted/40" />}
+                    </td>
                     <td className="px-4 py-2">
                       <p className="font-medium">{p.name}</p>
                       {p.category && <p className="text-xs text-muted-foreground">{p.category}</p>}
@@ -277,7 +311,7 @@ function ProductsPage() {
                 );
               })}
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Sin productos</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">Sin productos</td></tr>
               )}
             </tbody>
           </table>
@@ -288,7 +322,28 @@ function ProductsPage() {
         <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>{form.id ? "Editar producto" : "Nuevo producto"}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-3">
+            <div className="col-span-2 flex items-center gap-3">
+              {form.image_url
+                ? <img src={form.image_url} alt="" className="size-20 rounded-md object-cover border border-border" />
+                : <div className="size-20 rounded-md bg-muted/30 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground">Sin foto</div>}
+              <div className="flex-1 space-y-1">
+                <Label>Foto del producto</Label>
+                <div className="flex gap-2">
+                  <label>
+                    <Button type="button" variant="outline" size="sm" asChild disabled={uploading}>
+                      <span><Upload className="size-3 mr-1" />{uploading ? "Subiendo…" : "Subir imagen"}</span>
+                    </Button>
+                    <input type="file" accept="image/*" className="hidden" onChange={onImageChange} />
+                  </label>
+                  {form.image_url && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setForm({ ...form, image_url: "" })}>Quitar</Button>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted-foreground">JPG/PNG, máx 3MB. Se mostrará en el portal del cliente.</p>
+              </div>
+            </div>
             <div className="col-span-2"><Label>Nombre *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+            <div className="col-span-2"><Label>Descripción</Label><Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Texto corto que verá el cliente en el portal" /></div>
             <div><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
             <div><Label>Código de barras</Label><Input value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} /></div>
             <div><Label>Categoría</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
@@ -317,6 +372,10 @@ function ProductsPage() {
                 onChange={(e) => setForm({ ...form, volume_m3: e.target.value })} />
               <p className="text-[11px] text-muted-foreground mt-1">Para descuentos por volumen total.</p>
             </div>
+            <label className="col-span-2 flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} />
+              Destacar en el portal del cliente (aparece primero en el catálogo)
+            </label>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>

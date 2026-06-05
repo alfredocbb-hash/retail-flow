@@ -12,9 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/GlassCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, PackagePlus, PackageCheck, Printer, ArrowRightLeft, ScanLine, ClipboardPaste } from "lucide-react";
 import { toast } from "sonner";
 import { BulkLinesPasteDialog, type BulkParsedLine } from "@/components/BulkLinesPasteDialog";
+import { RemitoOcrDialog } from "@/components/RemitoOcrDialog";
+import { Plus, Trash2, PackagePlus, PackageCheck, Printer, ArrowRightLeft, ScanLine, ClipboardPaste, FileScan } from "lucide-react";
 
 export const Route = createFileRoute("/app/inventory/receive")({
   component: ReceivePage,
@@ -53,6 +54,7 @@ function ReceivePage() {
   const [receivingId, setReceivingId] = useState<string | null>(null);
   const [scan, setScan] = useState("");
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [ocrOpen, setOcrOpen] = useState(false);
   const scanRef = useRef<HTMLInputElement>(null);
 
   const todayLabel = new Date().toLocaleDateString("es-AR");
@@ -383,9 +385,14 @@ function ReceivePage() {
               className="mt-1 h-10 font-mono"
             />
           </form>
-          <Button type="button" variant="outline" className="h-10 gap-2" onClick={() => setPasteOpen(true)}>
-            <ClipboardPaste className="size-4" /> Pegar desde Excel
-          </Button>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" className="h-10 gap-2" onClick={() => setPasteOpen(true)}>
+              <ClipboardPaste className="size-4" /> Pegar Excel
+            </Button>
+            <Button type="button" variant="outline" className="h-10 gap-2" onClick={() => setOcrOpen(true)}>
+              <FileScan className="size-4" /> PDF / Foto
+            </Button>
+          </div>
         </div>
       </GlassCard>
 
@@ -394,6 +401,22 @@ function ReceivePage() {
         onOpenChange={setPasteOpen}
         products={products}
         onConfirm={addBulkLines}
+      />
+
+      <RemitoOcrDialog
+        open={ocrOpen}
+        onOpenChange={setOcrOpen}
+        products={products}
+        onConfirm={addBulkLines}
+        onMeta={(m) => {
+          const parts: string[] = [];
+          if (m.provider) parts.push(m.provider);
+          if (m.document_number) parts.push(`N° ${m.document_number}`);
+          if (m.document_date) parts.push(m.document_date);
+          if (parts.length > 0) {
+            setNote((prev) => prev ? prev : parts.join(" · "));
+          }
+        }}
       />
 
       {lines.length > 0 && (

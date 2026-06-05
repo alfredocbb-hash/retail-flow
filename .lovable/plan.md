@@ -1,28 +1,21 @@
-# Markup % y ganancia automática al cargar producto
+## Problema
 
-## Cambios (solo UI en `src/routes/app.products.tsx`)
+En el diálogo "Cobrar venta", el campo **Recibido** no acepta números. Cada vez que el usuario hace clic o tipea, el foco vuelve inmediatamente al lector de códigos de barras de arriba.
 
-En el formulario de alta/edición de producto, agregar dos campos calculados junto a Costo y Precio venta:
+## Causa
 
-1. **Markup %**: input editable. Al cambiar, recalcula automáticamente el `Precio venta` como `costo × (1 + markup/100)`.
-2. **Ganancia**: dos cifras informativas (no editables) que se actualizan en vivo:
-   - Ganancia unitaria: `precio_venta − costo`
-   - Margen %: `(precio_venta − costo) / precio_venta × 100`
+El input del escáner SKU en `src/routes/app.pos.tsx` (línea 365) tiene `onBlur={focusInput}`, que se vuelve a enfocar cada vez que pierde el foco. Eso le roba el foco a "Recibido" (y al de "Cliente", "Descuento", etc.) en cuanto el usuario intenta escribir.
 
-### Comportamiento
+Además, en el `focusInput` (línea 73) hace `inputRef.current?.focus()` sin considerar si hay un diálogo abierto.
 
-- Si el usuario edita **Costo** → recalcula `Precio venta` usando el markup actual.
-- Si el usuario edita **Markup %** → recalcula `Precio venta`.
-- Si el usuario edita **Precio venta** manualmente → recalcula el `Markup %` para que quede consistente (sin pisar el precio que escribió).
-- Al abrir un producto existente, se infiere el markup desde costo y precio venta guardados.
-- Si el costo es 0, el campo markup queda deshabilitado y muestra "—".
+## Cambio
 
-### Persistencia
+Un solo archivo: `src/routes/app.pos.tsx`.
 
-- No se agrega columna nueva en la base. `markup` es un cálculo derivado de `cost_price` y `sale_price`; sólo se persisten esos dos como hoy.
-- Si más adelante se quiere historizar markup por producto, se evalúa una migración aparte.
+1. Hacer que `focusInput` no haga nada si `payOpen`, `drawer` o `scannerOpen` están activos.
+2. En el `onBlur` del input del escáner, no re-enfocar si el nuevo elemento enfocado (`e.relatedTarget`) es otro `input`, `textarea`, `select`, `button` o vive dentro de un `[role="dialog"]`. Así se permite tipear normalmente en "Recibido", "Cliente", "Descuento", etc., y el escáner solo recupera el foco cuando el usuario hace clic en zonas vacías.
 
 ## Fuera de alcance
 
-- No se toca la tabla de productos, el listado, ni la importación CSV.
-- No se modifica el POS ni los descuentos.
+- No se tocan el cálculo de vuelto, `confirmSale`, ni la lógica de stock/AFIP.
+- No se modifica ningún otro archivo.

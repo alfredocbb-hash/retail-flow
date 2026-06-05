@@ -44,6 +44,7 @@ const empty = {
   category: "",
   cost_price: "0",
   sale_price: "0",
+  markup: "0",
   stock: "0",
   min_stock: "0",
   unit: "unidad",
@@ -104,6 +105,7 @@ function ProductsPage() {
       category: p.category ?? "",
       cost_price: String(p.cost_price),
       sale_price: String(p.sale_price),
+      markup: p.cost_price > 0 ? (((p.sale_price - p.cost_price) / p.cost_price) * 100).toFixed(2) : "0",
       stock: String(p.stock),
       min_stock: String(p.min_stock),
       unit: p.unit ?? "unidad",
@@ -347,8 +349,51 @@ function ProductsPage() {
             <div><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
             <div><Label>Código de barras</Label><Input value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} /></div>
             <div><Label>Categoría</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
-            <div><Label>Costo</Label><Input type="number" step="0.01" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} /></div>
-            <div><Label>Precio venta</Label><Input type="number" step="0.01" value={form.sale_price} onChange={(e) => setForm({ ...form, sale_price: e.target.value })} /></div>
+            <div><Label>Costo</Label>
+              <Input type="number" step="0.01" value={form.cost_price} onChange={(e) => {
+                const cost = Number(e.target.value) || 0;
+                const markup = Number(form.markup) || 0;
+                const next = cost > 0 ? +(cost * (1 + markup / 100)).toFixed(2) : 0;
+                setForm({ ...form, cost_price: e.target.value, sale_price: String(next) });
+              }} />
+            </div>
+            <div><Label>Markup %</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={form.markup}
+                disabled={Number(form.cost_price) <= 0}
+                placeholder={Number(form.cost_price) <= 0 ? "—" : "0"}
+                onChange={(e) => {
+                  const cost = Number(form.cost_price) || 0;
+                  const markup = Number(e.target.value) || 0;
+                  const next = cost > 0 ? +(cost * (1 + markup / 100)).toFixed(2) : 0;
+                  setForm({ ...form, markup: e.target.value, sale_price: String(next) });
+                }}
+              />
+            </div>
+            <div><Label>Precio venta</Label>
+              <Input type="number" step="0.01" value={form.sale_price} onChange={(e) => {
+                const cost = Number(form.cost_price) || 0;
+                const sale = Number(e.target.value) || 0;
+                const nextMarkup = cost > 0 ? +(((sale - cost) / cost) * 100).toFixed(2) : 0;
+                setForm({ ...form, sale_price: e.target.value, markup: cost > 0 ? String(nextMarkup) : form.markup });
+              }} />
+            </div>
+            <div className="col-span-2 grid grid-cols-2 gap-2 -mt-1">
+              <div className="glass rounded-lg p-2 text-center">
+                <p className="text-[10px] text-muted-foreground uppercase">Ganancia unitaria</p>
+                <p className="font-mono font-semibold text-success">{formatCurrency((Number(form.sale_price) || 0) - (Number(form.cost_price) || 0))}</p>
+              </div>
+              <div className="glass rounded-lg p-2 text-center">
+                <p className="text-[10px] text-muted-foreground uppercase">Margen</p>
+                <p className="font-mono font-semibold">
+                  {Number(form.sale_price) > 0
+                    ? `${(((Number(form.sale_price) - Number(form.cost_price)) / Number(form.sale_price)) * 100).toFixed(1)}%`
+                    : "—"}
+                </p>
+              </div>
+            </div>
             <div><Label>Stock</Label><Input type="number" step="0.01" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></div>
             <div><Label>Stock mínimo</Label><Input type="number" step="0.01" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} /></div>
             <div className="col-span-2 text-[11px] text-muted-foreground -mt-1">

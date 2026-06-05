@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth-context";
 import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
-import { openCount, closeCount } from "@/server/inventory-count.functions";
+import { openCount, closeCount } from "@/lib/inventory-count.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

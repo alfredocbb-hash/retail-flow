@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth-context";
 import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
-import { sendTransfer, receiveTransfer, cancelTransfer } from "@/server/transfers.functions";
+import { sendTransfer, receiveTransfer, cancelTransfer } from "@/lib/transfers.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/lib/auth-context";
 import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
-import { applyStockMovement } from "@/server/inventory.functions";
+import { applyStockMovementsBulk } from "@/lib/inventory-bulk.functions";
 import { receiveTransfer } from "@/server/transfers.functions";
 import { printTransfer } from "@/lib/print-transfer";
 import { Button } from "@/components/ui/button";
@@ -12,14 +12,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/GlassCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, PackagePlus, PackageCheck, Printer, ArrowRightLeft } from "lucide-react";
+import { Plus, Trash2, PackagePlus, PackageCheck, Printer, ArrowRightLeft, ScanLine, ClipboardPaste } from "lucide-react";
 import { toast } from "sonner";
+import { BulkLinesPasteDialog, type BulkParsedLine } from "@/components/BulkLinesPasteDialog";
 
 export const Route = createFileRoute("/app/inventory/receive")({
   component: ReceivePage,
 });
 
-interface Product { id: string; name: string; sku: string | null; cost_price: number }
+interface Product { id: string; name: string; sku: string | null; barcode: string | null; cost_price: number }
 interface Line {
   product_id: string;
   product_name: string;
@@ -38,7 +39,7 @@ interface PendingTransfer {
 function ReceivePage() {
   const { company } = useAuth();
   const { branches, activeBranch } = useBranch();
-  const apply = useServerFn(applyStockMovement);
+  const applyBulk = useServerFn(applyStockMovementsBulk);
   const receiveTransferFn = useServerFn(receiveTransfer);
   const [branchId, setBranchId] = useState<string>(activeBranch?.id ?? "");
   const [products, setProducts] = useState<Product[]>([]);
@@ -50,6 +51,9 @@ function ReceivePage() {
   const [drafts, setDrafts] = useState<PendingTransfer[]>([]);
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [receivingId, setReceivingId] = useState<string | null>(null);
+  const [scan, setScan] = useState("");
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const scanRef = useRef<HTMLInputElement>(null);
 
   const todayLabel = new Date().toLocaleDateString("es-AR");
 
@@ -120,7 +124,7 @@ function ReceivePage() {
 
   useEffect(() => {
     if (!company) return;
-    supabase.from("products").select("id, name, sku, cost_price")
+    supabase.from("products").select("id, name, sku, barcode, cost_price")
       .eq("company_id", company.id).eq("active", true).order("name")
       .then(({ data }) => setProducts((data ?? []) as Product[]));
   }, [company]);
@@ -140,6 +144,68 @@ function ReceivePage() {
     setSearch("");
   };
 
+  const addOrIncrement = (p: Product, qty: number) => {
+    setLines((l) => {
+      const idx = l.findIndex((x) => x.product_id === p.id);
+      if (idx >= 0) {
+        const next = [...l];
+        next[idx] = { ...next[idx], qty: Number(next[idx].qty) + qty };
+        return next;
+      }
+      return [...l, {
+        product_id: p.id, product_name: p.name, qty,
+        unit_cost: Number(p.cost_price) || 0, expires_at: "",
+      }];
+    });
+  };
+
+  const handleScan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = scan.trim();
+    if (!raw) return;
+    // Atajo *N código → carga N unidades
+    const mult = raw.match(/^\*(\d+(?:[.,]\d+)?)\s+(.+)$/);
+    const qty = mult ? Number(mult[1].replace(",", ".")) : 1;
+    const code = (mult ? mult[2] : raw).toLowerCase();
+    const p = products.find(
+      (x) => x.sku?.toLowerCase() === code || x.barcode?.toLowerCase() === code,
+    );
+    if (!p) {
+      toast.error(`Código no encontrado: ${code}`);
+    } else {
+      addOrIncrement(p, qty);
+    }
+    setScan("");
+    setTimeout(() => scanRef.current?.focus(), 10);
+  };
+
+  const addBulkLines = (parsed: BulkParsedLine[]) => {
+    setLines((l) => {
+      const next = [...l];
+      for (const r of parsed) {
+        const idx = next.findIndex((x) => x.product_id === r.product_id);
+        if (idx >= 0) {
+          next[idx] = {
+            ...next[idx],
+            qty: Number(next[idx].qty) + r.qty,
+            unit_cost: r.unit_cost || next[idx].unit_cost,
+            expires_at: r.expires_at || next[idx].expires_at,
+          };
+        } else {
+          next.push({
+            product_id: r.product_id,
+            product_name: r.product_name,
+            qty: r.qty,
+            unit_cost: r.unit_cost,
+            expires_at: r.expires_at,
+          });
+        }
+      }
+      return next;
+    });
+    toast.success(`${parsed.length} línea(s) agregadas`);
+  };
+
   const update = (i: number, patch: Partial<Line>) =>
     setLines((l) => l.map((x, idx) => idx === i ? { ...x, ...patch } : x));
   const remove = (i: number) => setLines((l) => l.filter((_, idx) => idx !== i));
@@ -150,21 +216,23 @@ function ReceivePage() {
     if (!branchId || lines.length === 0) return;
     setSaving(true);
     try {
-      for (const l of lines) {
-        await apply({ data: {
-          branch_id: branchId,
+      await applyBulk({ data: {
+        branch_id: branchId,
+        note: note || null,
+        lines: lines.map((l) => ({
           product_id: l.product_id,
-          type: "purchase",
-          qty: l.qty,
-          unit_cost: l.unit_cost,
+          qty: Number(l.qty),
+          unit_cost: Number(l.unit_cost) || 0,
           expires_at: l.expires_at || null,
-          note: note || null,
-        }});
-      }
+        })),
+      }});
       toast.success(`${lines.length} producto(s) recibidos`);
       setLines([]); setNote("");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error al guardar");
+      let msg = "Error al guardar";
+      if (e instanceof Response) { try { msg = (await e.text()) || `Error ${e.status}`; } catch { msg = `Error ${e.status}`; } }
+      else if (e instanceof Error) msg = e.message;
+      toast.error(msg);
     } finally { setSaving(false); }
   };
 
@@ -303,7 +371,30 @@ function ReceivePage() {
             </div>
           )}
         </div>
+
+        <div className="grid md:grid-cols-[1fr_auto] gap-2 items-end">
+          <form onSubmit={handleScan}>
+            <Label className="flex items-center gap-1"><ScanLine className="size-4" />Escanear / SKU</Label>
+            <Input
+              ref={scanRef}
+              value={scan}
+              onChange={(e) => setScan(e.target.value)}
+              placeholder="Pistola: scan + Enter · Tip: *5 código carga 5 unidades"
+              className="mt-1 h-10 font-mono"
+            />
+          </form>
+          <Button type="button" variant="outline" className="h-10 gap-2" onClick={() => setPasteOpen(true)}>
+            <ClipboardPaste className="size-4" /> Pegar desde Excel
+          </Button>
+        </div>
       </GlassCard>
+
+      <BulkLinesPasteDialog
+        open={pasteOpen}
+        onOpenChange={setPasteOpen}
+        products={products}
+        onConfirm={addBulkLines}
+      />
 
       {lines.length > 0 && (
         <GlassCard className="p-4">

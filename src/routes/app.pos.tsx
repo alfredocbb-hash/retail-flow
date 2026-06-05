@@ -71,7 +71,11 @@ function POSPage() {
   const [rules, setRules] = useState<DiscountRule[]>([]);
 
   const focusInput = useCallback(() => {
-    setTimeout(() => inputRef.current?.focus(), 50);
+    setTimeout(() => {
+      // No robar el foco si hay un diálogo/drawer/cámara abiertos
+      if (document.querySelector('[role="dialog"]')) return;
+      inputRef.current?.focus();
+    }, 50);
   }, []);
 
   useEffect(() => {
@@ -362,7 +366,17 @@ function POSPage() {
           placeholder={activeBranch ? "Escaneá código de barras o SKU y presioná Enter…" : "Seleccioná una sucursal activa para escanear"}
           className="text-lg h-12 font-mono flex-1"
           autoFocus
-          onBlur={focusInput}
+          onBlur={(e) => {
+            const next = e.relatedTarget as HTMLElement | null;
+            if (next && (
+              next.tagName === "INPUT" ||
+              next.tagName === "TEXTAREA" ||
+              next.tagName === "SELECT" ||
+              next.tagName === "BUTTON" ||
+              next.closest('[role="dialog"]')
+            )) return;
+            focusInput();
+          }}
           disabled={!activeBranch}
         />
         <Button type="button" variant="outline" className="h-12 gap-2" onClick={() => setScannerOpen(true)} disabled={!activeBranch}>

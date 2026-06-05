@@ -134,7 +134,14 @@ function POSPage() {
   const lookupAndAdd = useCallback(
     async (code: string) => {
       const trimmed = code.trim();
-      if (!trimmed || !company || !activeBranch) return;
+      if (!trimmed) return;
+      if (!company) return;
+      if (!activeBranch) {
+        toast.error("Seleccioná una sucursal activa antes de escanear", {
+          description: "Usá el selector de sucursal en la barra lateral.",
+        });
+        return;
+      }
       const { data: prod, error } = await supabase
         .from("products")
         .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url,category,volume_m3")

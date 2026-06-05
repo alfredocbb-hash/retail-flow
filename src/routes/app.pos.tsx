@@ -134,7 +134,14 @@ function POSPage() {
   const lookupAndAdd = useCallback(
     async (code: string) => {
       const trimmed = code.trim();
-      if (!trimmed || !company || !activeBranch) return;
+      if (!trimmed) return;
+      if (!company) return;
+      if (!activeBranch) {
+        toast.error("Seleccioná una sucursal activa antes de escanear", {
+          description: "Usá el selector de sucursal en la barra lateral.",
+        });
+        return;
+      }
       const { data: prod, error } = await supabase
         .from("products")
         .select("id,name,barcode,sku,sale_price,cost_price,stock,image_url,category,volume_m3")
@@ -352,15 +359,25 @@ function POSPage() {
           ref={inputRef}
           value={scan}
           onChange={(e) => setScan(e.target.value)}
-          placeholder="Escaneá código de barras o SKU y presioná Enter…"
+          placeholder={activeBranch ? "Escaneá código de barras o SKU y presioná Enter…" : "Seleccioná una sucursal activa para escanear"}
           className="text-lg h-12 font-mono flex-1"
           autoFocus
           onBlur={focusInput}
+          disabled={!activeBranch}
         />
-        <Button type="button" variant="outline" className="h-12 gap-2" onClick={() => setScannerOpen(true)}>
+        <Button type="button" variant="outline" className="h-12 gap-2" onClick={() => setScannerOpen(true)} disabled={!activeBranch}>
           <Camera className="size-5" /> Cámara
         </Button>
       </form>
+
+      {!activeBranch && (
+        <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm flex items-center gap-2">
+          <AlertTriangle className="size-4 text-warning shrink-0" />
+          <span>
+            No hay sucursal activa seleccionada. Elegí una desde el selector de sucursal en la barra lateral para poder escanear productos y cobrar.
+          </span>
+        </div>
+      )}
 
       <div className="flex-1 flex gap-3 min-h-0">
         <GlassCard className="flex-1 flex flex-col p-0 overflow-hidden">

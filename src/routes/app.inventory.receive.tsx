@@ -371,7 +371,30 @@ function ReceivePage() {
             </div>
           )}
         </div>
+
+        <div className="grid md:grid-cols-[1fr_auto] gap-2 items-end">
+          <form onSubmit={handleScan}>
+            <Label className="flex items-center gap-1"><ScanLine className="size-4" />Escanear / SKU</Label>
+            <Input
+              ref={scanRef}
+              value={scan}
+              onChange={(e) => setScan(e.target.value)}
+              placeholder="Pistola: scan + Enter · Tip: *5 código carga 5 unidades"
+              className="mt-1 h-10 font-mono"
+            />
+          </form>
+          <Button type="button" variant="outline" className="h-10 gap-2" onClick={() => setPasteOpen(true)}>
+            <ClipboardPaste className="size-4" /> Pegar desde Excel
+          </Button>
+        </div>
       </GlassCard>
+
+      <BulkLinesPasteDialog
+        open={pasteOpen}
+        onOpenChange={setPasteOpen}
+        products={products}
+        onConfirm={addBulkLines}
+      />
 
       {lines.length > 0 && (
         <GlassCard className="p-4">

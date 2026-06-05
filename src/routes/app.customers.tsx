@@ -9,7 +9,7 @@ import { GlassCard } from "@/components/GlassCard";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Edit, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { inviteCustomerToPortal } from "@/server/orders.functions";
+import { inviteCustomerToPortal } from "@/lib/orders.functions";
 
 export const Route = createFileRoute("/app/customers")({
   component: CustomersPage,

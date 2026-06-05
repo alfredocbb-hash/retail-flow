@@ -10,7 +10,7 @@ import { GlassCard } from "@/components/GlassCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { placeOrder } from "@/server/orders.functions";
+import { placeOrder } from "@/lib/orders.functions";
 
 export const Route = createFileRoute("/portal/$slug/checkout")({ component: CheckoutPage });
 

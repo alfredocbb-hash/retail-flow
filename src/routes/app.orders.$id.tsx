@@ -5,7 +5,7 @@ import { GlassCard } from "@/components/GlassCard";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { updateOrderStatus, assignDriver } from "@/server/orders.functions";
+import { updateOrderStatus, assignDriver } from "@/lib/orders.functions";
 import { formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/app/orders/$id")({ component: OrderManage });

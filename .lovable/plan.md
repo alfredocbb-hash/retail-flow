@@ -1,21 +1,59 @@
-## Problema
+## Objetivo
 
-En el diálogo "Cobrar venta", el campo **Recibido** no acepta números. Cada vez que el usuario hace clic o tipea, el foco vuelve inmediatamente al lector de códigos de barras de arriba.
+Permitir cargar muchos productos de una sola vez al recibir mercadería de un proveedor (con remito o factura), reemplazando el flujo actual de buscar y agregar producto por producto.
 
-## Causa
+## Pantalla
 
-El input del escáner SKU en `src/routes/app.pos.tsx` (línea 365) tiene `onBlur={focusInput}`, que se vuelve a enfocar cada vez que pierde el foco. Eso le roba el foco a "Recibido" (y al de "Cliente", "Descuento", etc.) en cuanto el usuario intenta escribir.
+Mismo `src/routes/app.inventory.receive.tsx`, sección **"Compra a proveedor"**. Se agregan tres modos de carga masiva sobre la lista de líneas existente:
 
-Además, en el `focusInput` (línea 73) hace `inputRef.current?.focus()` sin considerar si hay un diálogo abierto.
+### 1. Pistola / Escáner rápido (alta diaria habitual)
 
-## Cambio
+- Input fijo con foco automático: escaneás SKU / código de barras + Enter y la línea se agrega (o suma +1 si el producto ya está en la lista).
+- Cada línea sigue siendo editable (cantidad, costo, vencimiento).
+- Atajo: tipear `*5` antes del scan para cargar 5 unidades de un saque.
+- Si el código no existe en `products`, se ofrece **"Crear producto rápido"** en un mini diálogo (nombre, SKU, costo, precio sugerido con markup configurable) y queda agregado a la línea.
 
-Un solo archivo: `src/routes/app.pos.tsx`.
+### 2. Pegar desde Excel / planilla del proveedor
 
-1. Hacer que `focusInput` no haga nada si `payOpen`, `drawer` o `scannerOpen` están activos.
-2. En el `onBlur` del input del escáner, no re-enfocar si el nuevo elemento enfocado (`e.relatedTarget`) es otro `input`, `textarea`, `select`, `button` o vive dentro de un `[role="dialog"]`. Así se permite tipear normalmente en "Recibido", "Cliente", "Descuento", etc., y el escáner solo recupera el foco cuando el usuario hace clic en zonas vacías.
+- Botón **"Pegar desde Excel"** abre un diálogo con un `<textarea>` grande.
+- Acepta TSV / CSV pegado desde Excel, Google Sheets o el sistema del proveedor.
+- Columnas reconocidas (en cualquier orden, detectadas por encabezado):
+  `sku | código | barcode`, `nombre | descripción`, `cantidad | qty`, `costo | precio_unit`, `vence | vencimiento`.
+- Vista previa con tabla de matching:
+  - Verde: SKU/código encontrado en `products` → listo.
+  - Amarillo: no encontrado → permite mapear a un producto existente o crear nuevo.
+  - Rojo: fila inválida (sin cantidad o sin nombre/SKU).
+- Botón **"Agregar N líneas"** vuelca todo al editor.
+
+### 3. Importar remito/factura (PDF o foto) — opcional, recomendado segundo paso
+
+- Botón **"Subir remito/factura"** acepta PDF o imagen.
+- El archivo se manda a un server function que llama a **Lovable AI** (`google/gemini-2.5-flash`, multimodal) con un prompt que devuelve JSON estricto: `[{ sku, nombre, cantidad, costo_unit, vence }]`.
+- Resultado pasa al mismo flujo de preview/matching del modo "Pegar desde Excel".
+- Datos extra que detecte (nº de remito, proveedor, fecha) se vuelcan al campo **Nota**.
+
+## Confirmación (única para todo el remito)
+
+Hoy `submit()` hace un `apply()` por línea en serie. Se reemplaza por una sola llamada a un nuevo server function `applyStockMovementsBulk` que recibe todas las líneas + datos del remito y las inserta en una sola transacción:
+
+- Crea N `stock_movements type='purchase'` y suma stock en `branch_stock` (un movimiento por línea, mismo lote/vencimiento).
+- Guarda metadatos del remito (nº, proveedor, fecha factura) en `note` o en columnas nuevas si el usuario las pide más adelante.
+- Si una línea falla, no se aplica ninguna (rollback completo) y se muestra el error puntual.
+
+Beneficios: 50 productos pasan de 50 requests + 50 toasts a 1 request y 1 confirmación, y aparecen todos juntos en el historial de movimientos.
+
+## Detalles técnicos
+
+- Nuevo archivo: `src/lib/inventory-bulk.functions.ts` con `applyStockMovementsBulk` (createServerFn + `requireSupabaseAuth`).
+- Nuevo archivo: `src/lib/parse-remito.functions.ts` con `parseRemitoDocument` (recibe base64 del PDF/imagen, llama a Lovable AI Gateway, devuelve líneas estructuradas). Solo se crea si confirmás que querés el modo OCR.
+- UI nueva: `src/components/BulkLinesPasteDialog.tsx` (parser TSV/CSV + matching).
+- Reuso del editor de líneas actual; no se modifica el flujo de transferencias entrantes.
 
 ## Fuera de alcance
 
-- No se tocan el cálculo de vuelto, `confirmSale`, ni la lógica de stock/AFIP.
-- No se modifica ningún otro archivo.
+- No se toca POS, productos, dashboard ni el flujo de transferencias internas.
+- No se generan comprobantes de compra fiscales (eso sería un módulo "Compras" aparte).
+
+## Pregunta antes de implementar
+
+¿Implemento los tres modos juntos, o arrancamos solo con **(1) escáner rápido + (2) pegar desde Excel** y dejamos el OCR de PDF/foto para una segunda iteración? El OCR agrega dependencia de Lovable AI y un poco más de superficie de errores.

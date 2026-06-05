@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   ownerCreateTeamUser, ownerSetTeamPassword, ownerUpdateTeamRole,
-} from "@/server/owner-team.functions";
+} from "@/lib/owner-team.functions";
 
 export const Route = createFileRoute("/app/admin/team")({
   component: TeamPage,

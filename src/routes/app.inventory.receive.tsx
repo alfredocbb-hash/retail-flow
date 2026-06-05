@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useBranch } from "@/lib/branch-context";
 import { supabase } from "@/integrations/supabase/client";
 import { applyStockMovementsBulk } from "@/lib/inventory-bulk.functions";
-import { receiveTransfer } from "@/server/transfers.functions";
+import { receiveTransfer } from "@/lib/transfers.functions";
 import { printTransfer } from "@/lib/print-transfer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

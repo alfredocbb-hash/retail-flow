@@ -1,5 +1,6 @@
 import { createStart } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const fetchWithSupabaseAuth: typeof fetch = async (input, init = {}) => {
   const { data } = await supabase.auth.getSession();
@@ -14,6 +15,7 @@ const fetchWithSupabaseAuth: typeof fetch = async (input, init = {}) => {
 };
 
 export const startInstance = createStart(() => ({
+  functionMiddleware: [attachSupabaseAuth],
   serverFns: {
     fetch: fetchWithSupabaseAuth,
   },

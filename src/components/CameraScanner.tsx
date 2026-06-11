@@ -151,17 +151,19 @@ export function CameraScanner({ open, onClose, onDetected }: CameraScannerProps)
         <DialogHeader>
           <DialogTitle>Escanear código</DialogTitle>
         </DialogHeader>
-        <div
-          id={containerId}
-          className="w-full rounded-lg overflow-hidden bg-black aspect-video flex items-center justify-center"
-        >
-          {status === "idle" && (
-            <Button onClick={start} size="lg">
-              <Camera className="size-4 mr-2" /> Iniciar cámara
-            </Button>
-          )}
-          {status === "starting" && (
-            <p className="text-sm text-muted-foreground">Iniciando cámara…</p>
+        <div className="relative w-full rounded-lg overflow-hidden bg-black aspect-video">
+          <div id={containerId} className="absolute inset-0" />
+          {status !== "scanning" && (
+            <div className="absolute inset-0 flex items-center justify-center p-4 text-center pointer-events-none">
+              {status === "idle" && (
+                <Button onClick={start} size="lg" className="pointer-events-auto">
+                  <Camera className="size-4 mr-2" /> Iniciar cámara
+                </Button>
+              )}
+              {status === "starting" && (
+                <p className="text-sm text-muted-foreground">Iniciando cámara…</p>
+              )}
+            </div>
           )}
         </div>
         {status === "error" && (

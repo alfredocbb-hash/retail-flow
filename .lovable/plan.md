@@ -1,59 +1,41 @@
-## Objetivo
+# Arreglar el escáner de cámara en móvil
 
-Permitir cargar muchos productos de una sola vez al recibir mercadería de un proveedor (con remito o factura), reemplazando el flujo actual de buscar y agregar producto por producto.
+## Problema
 
-## Pantalla
+En móvil, al abrir "Escanear código" (POS / Recepción), el recuadro queda en negro y no se detecta nada. Causas detectadas en `src/components/CameraScanner.tsx`:
 
-Mismo `src/routes/app.inventory.receive.tsx`, sección **"Compra a proveedor"**. Se agregan tres modos de carga masiva sobre la lista de líneas existente:
+1. `getUserMedia` (vía `html5-qrcode`) se llama dentro de un `useEffect` con `await` previos. En navegadores móviles (sobre todo iOS Safari y algunos Chromium con políticas estrictas) eso rompe el "user gesture" y la cámara nunca arranca o queda congelada en negro.
+2. El contenedor `<div id="camera-scanner-region">` está dentro de un `Dialog` de Radix que se monta de forma asíncrona; html5-qrcode intenta adjuntar el `<video>` antes de que el contenedor tenga tamaño real, dejando el video oculto.
+3. `html5-qrcode` por defecto solo escanea QR. Para tickets/productos hace falta habilitar explícitamente los formatos 1D (EAN-13, EAN-8, UPC-A, Code-128, Code-39, ITF).
+4. Falta `playsInline` / `muted` en el video (requerido por iOS para reproducir inline).
+5. No hay manejo visible de errores (permiso denegado, cámara ocupada, contexto no seguro) — el usuario solo ve negro.
 
-### 1. Pistola / Escáner rápido (alta diaria habitual)
+## Cambios
 
-- Input fijo con foco automático: escaneás SKU / código de barras + Enter y la línea se agrega (o suma +1 si el producto ya está en la lista).
-- Cada línea sigue siendo editable (cantidad, costo, vencimiento).
-- Atajo: tipear `*5` antes del scan para cargar 5 unidades de un saque.
-- Si el código no existe en `products`, se ofrece **"Crear producto rápido"** en un mini diálogo (nombre, SKU, costo, precio sugerido con markup configurable) y queda agregado a la línea.
+Reescribir `src/components/CameraScanner.tsx`:
 
-### 2. Pegar desde Excel / planilla del proveedor
+- Iniciar la cámara desde un botón "Iniciar cámara" dentro del diálogo, no automáticamente en `useEffect`. Eso garantiza el gesto del usuario en móvil y evita el problema de timing con el `Dialog`.
+- Tras el click: pedir `navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } })` primero para forzar el prompt de permisos, luego pasar el control a `html5-qrcode` con `Html5Qrcode.getCameras()` y elegir la trasera.
+- Pasar `formatsToSupport` con: `QR_CODE`, `EAN_13`, `EAN_8`, `UPC_A`, `UPC_E`, `CODE_128`, `CODE_39`, `ITF`.
+- Config: `fps: 10`, `qrbox` calculado en función del ancho real del contenedor (mín 220, máx 320), `aspectRatio: 1.4`, `disableFlip: false`, `videoConstraints: { facingMode: { ideal: "environment" } }`.
+- Forzar `playsInline`, `muted`, `autoplay` en el `<video>` creado por html5-qrcode (querySelector tras `start`).
+- Estado UI: `idle | starting | scanning | error`. Mostrar mensaje claro según `err.name`:
+  - `NotAllowedError` → "Permiso de cámara denegado. Habilitalo en los ajustes del navegador."
+  - `NotFoundError` → "No se detectó cámara en este dispositivo."
+  - `NotReadableError` → "La cámara está en uso por otra app."
+  - Contexto inseguro (`!window.isSecureContext`) → "La cámara requiere HTTPS."
+  - Otros → mensaje genérico + botón "Reintentar".
+- Detener correctamente el stream al cerrar (ya estaba, mantener).
+- Cerrar el diálogo automáticamente al detectar un código y llamar `onDetected`.
 
-- Botón **"Pegar desde Excel"** abre un diálogo con un `<textarea>` grande.
-- Acepta TSV / CSV pegado desde Excel, Google Sheets o el sistema del proveedor.
-- Columnas reconocidas (en cualquier orden, detectadas por encabezado):
-  `sku | código | barcode`, `nombre | descripción`, `cantidad | qty`, `costo | precio_unit`, `vence | vencimiento`.
-- Vista previa con tabla de matching:
-  - Verde: SKU/código encontrado en `products` → listo.
-  - Amarillo: no encontrado → permite mapear a un producto existente o crear nuevo.
-  - Rojo: fila inválida (sin cantidad o sin nombre/SKU).
-- Botón **"Agregar N líneas"** vuelca todo al editor.
+Sin cambios en los call-sites (`app.pos.tsx`, `app.inventory.receive.tsx`, etc.) — la API del componente (`open`, `onClose`, `onDetected`) se mantiene.
 
-### 3. Importar remito/factura (PDF o foto) — opcional, recomendado segundo paso
+## Verificación
 
-- Botón **"Subir remito/factura"** acepta PDF o imagen.
-- El archivo se manda a un server function que llama a **Lovable AI** (`google/gemini-2.5-flash`, multimodal) con un prompt que devuelve JSON estricto: `[{ sku, nombre, cantidad, costo_unit, vence }]`.
-- Resultado pasa al mismo flujo de preview/matching del modo "Pegar desde Excel".
-- Datos extra que detecte (nº de remito, proveedor, fecha) se vuelcan al campo **Nota**.
+- Build pasa.
+- En el preview móvil: abrir POS → "Cámara" → tocar "Iniciar cámara" → ver el feed en vivo y detectar un código de barras impreso.
+- Probar denegando permisos para ver el mensaje de error.
 
-## Confirmación (única para todo el remito)
+## Archivos
 
-Hoy `submit()` hace un `apply()` por línea en serie. Se reemplaza por una sola llamada a un nuevo server function `applyStockMovementsBulk` que recibe todas las líneas + datos del remito y las inserta en una sola transacción:
-
-- Crea N `stock_movements type='purchase'` y suma stock en `branch_stock` (un movimiento por línea, mismo lote/vencimiento).
-- Guarda metadatos del remito (nº, proveedor, fecha factura) en `note` o en columnas nuevas si el usuario las pide más adelante.
-- Si una línea falla, no se aplica ninguna (rollback completo) y se muestra el error puntual.
-
-Beneficios: 50 productos pasan de 50 requests + 50 toasts a 1 request y 1 confirmación, y aparecen todos juntos en el historial de movimientos.
-
-## Detalles técnicos
-
-- Nuevo archivo: `src/lib/inventory-bulk.functions.ts` con `applyStockMovementsBulk` (createServerFn + `requireSupabaseAuth`).
-- Nuevo archivo: `src/lib/parse-remito.functions.ts` con `parseRemitoDocument` (recibe base64 del PDF/imagen, llama a Lovable AI Gateway, devuelve líneas estructuradas). Solo se crea si confirmás que querés el modo OCR.
-- UI nueva: `src/components/BulkLinesPasteDialog.tsx` (parser TSV/CSV + matching).
-- Reuso del editor de líneas actual; no se modifica el flujo de transferencias entrantes.
-
-## Fuera de alcance
-
-- No se toca POS, productos, dashboard ni el flujo de transferencias internas.
-- No se generan comprobantes de compra fiscales (eso sería un módulo "Compras" aparte).
-
-## Pregunta antes de implementar
-
-¿Implemento los tres modos juntos, o arrancamos solo con **(1) escáner rápido + (2) pegar desde Excel** y dejamos el OCR de PDF/foto para una segunda iteración? El OCR agrega dependencia de Lovable AI y un poco más de superficie de errores.
+- `src/components/CameraScanner.tsx` (reescrito).

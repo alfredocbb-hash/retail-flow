@@ -35,10 +35,14 @@ export function CameraScanner({ open, onClose, onDetected }: CameraScannerProps)
     if (!s) return;
     try {
       await s.stop();
-    } catch {}
+    } catch (error) {
+      console.warn("No se pudo detener el escáner", error);
+    }
     try {
       s.clear();
-    } catch {}
+    } catch (error) {
+      console.warn("No se pudo limpiar el escáner", error);
+    }
   }, []);
 
   const handleClose = useCallback(() => {
